@@ -3,52 +3,22 @@ layout: default
 title: Home
 ---
 
+<div class="page">
+  <h1 class="page-title">Graphics &amp; pipeline engineer</h1>
 
+  <p class="lead">Co-founder &amp; President of <strong>Hectiq</strong>, an indie game studio in Bordeaux. Founder of <strong>Spiga</strong>, a technical consulting practice. Angel investor. Ex Asobo Studio: Microsoft Flight Simulator 2020 and multiple HoloLens projects.</p>
 
-<div class="posts">
-  {% for post in paginator.posts %}
-  <div class="post">
-    <h1 class="post-title">
-      <a href="{{ post.url }}">
-        {{ post.title }}
-      </a>
-    </h1>
+  <h2><a href="/games/">Games</a></h2>
+  <p>Hectiq was founded by Flight Simulator veterans. We shipped Los Pingheros on PC and Nintendo Switch, and we are now building Painted Kingdoms, a painterly tower defense with 11k+ wishlists on Steam. We also take on co-development: Unity, multiplayer and rollback netcode, CI/CD pipelines for Steam and Switch.</p>
+  <p><a href="/games/">Hectiq, our games and co-dev &rarr;</a></p>
 
-    {% include tags_for_page.html %}
+  <h2><a href="/consulting/">Consulting</a></h2>
+  <p>Through Spiga I build graphics pipelines, workflow automation, custom tooling, and self-hosted IT infrastructure with data ownership at the core. Currently building 3D reconstruction and visualization pipelines for Luxottica.</p>
+  <p><a href="/consulting/">Spiga, services and portfolio &rarr;</a></p>
 
-    <span class="post-date">{{ post.date | date_to_string }} {{ tags_content }}</span>
+  <hr>
 
-    {{ post.excerpt }}
-    {% capture content_words %}
-      {{ post.content | number_of_words }}
-    {% endcapture %}
-    {% capture excerpt_words %}
-      {{ post.excerpt | number_of_words }}
-    {% endcapture %}
-    {% if excerpt_words != content_words %}
-     <a href="{{ post.url }}">Read more...</a>
+  <p>I practice what I preach: my own stack runs self-hosted, end to end. More on the path from technical artist to tools and pipeline engineer on the <a href="/about/">about page</a>.</p>
 
-    {% endif %}
-
-  </div>
-  {% endfor %}
+  <p>Open to conversations on both fronts: game co-development and publishing with Hectiq, technical consulting with Spiga. <a href="/about/#get-in-touch">Get in touch</a>.</p>
 </div>
-
-<div class="pagination">
-  {% if paginator.next_page %}
-    <a class="pagination-item older" href="{{ site.baseurl }}/page{{paginator.next_page}}">Older</a>
-  {% else %}
-    <span class="pagination-item older">Older</span>
-  {% endif %}
-  {% if paginator.previous_page %}
-    {% if paginator.page == 2 %}
-      <a class="pagination-item newer" href="{{ site.baseurl }}/">Newer</a>
-    {% else %}
-      <a class="pagination-item newer" href="{{ site.baseurl }}/page{{paginator.previous_page}}">Newer</a>
-    {% endif %}
-  {% else %}
-    <span class="pagination-item newer">Newer</span>
-  {% endif %}
-</div>
-
-{% include fluidvids.html %}
