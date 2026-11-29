@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{canonical}}">
+<link rel="alternate" type="text/markdown" href="{{mdHref}}">
+<link rel="describedby" href="/llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Luca Pierabella">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{canonical}}">
+{{#if ogImage}}<meta property="og:image" content="{{ogImage}}">
+{{/if}}<meta name="twitter:card" content="{{twitterCard}}">
+<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:description" content="{{description}}">
+{{#if ogImage}}<meta name="twitter:image" content="{{ogImage}}">
+{{/if}}<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08090A">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+{{jsonld}}</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{{include:header}}
+<main id="main" tabindex="-1">
+{{body}}
+</main>
+{{include:footer}}
+</body>
+</html>

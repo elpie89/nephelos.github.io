@@ -1,0 +1,20 @@
+<footer class="foot">
+<section class="sec ct" id="contact" aria-labelledby="contact-h" data-md>
+<div class="w">
+<h2 id="contact-h"><b>Let's talk.</b></h2>
+<p class="intro">Tell me about the pipeline, the workflow, the system, or the game. I answer every message myself.</p>
+<ul class="cta">
+<li><a class="btn" href="mailto:{{email}}">{{email}}</a></li>
+<li><a class="btn gh" href="{{bookingHref}}">Book a call</a></li>
+{{#if linkedin}}<li><a class="btn gh" href="{{linkedinUrl}}" rel="me">LinkedIn</a></li>
+{{/if}}{{#if github}}<li><a class="btn gh" href="{{githubUrl}}" rel="me">GitHub</a></li>
+{{/if}}</ul>
+</div>
+</section>
+<div class="ft" data-md>
+<div class="w ft-r">
+<p>{{include:mark-sm}} Luca Pierabella · Bordeaux, France</p>
+<p>Writing: <a href="{{devlogUrl}}">Hectiq Devlog</a></p>
+</div>
+</div>
+</footer>
