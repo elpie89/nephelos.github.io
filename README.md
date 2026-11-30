@@ -29,6 +29,7 @@ regex per line).
 - `src/assets/`: stylesheet, fonts, favicon; share images go in `src/assets/og/`
 - `src/llms.txt`: copied to the output as is
 - `src/writing/`: the older articles (see below)
+- `src/archive/`: the project pages of the old portfolio (see below)
 - `config.json`:
   - `siteUrl`, `email`: site address and contact email
   - `bookingUrl`, `linkedinUrl`, `githubUrl`: booking page and profile links
@@ -45,6 +46,15 @@ Every article is built at `/writing/<slug>`, and its old URL gets a small redire
 
 The bodies are kept as published: `tests/fixtures/article-bodies.json` holds their hashes, so an edit on purpose
 means updating that file too.
+
+## Archive
+
+The project pages of the old portfolio live in `src/archive/`: `projects.json` lists them (slug, title, month,
+language, old URL, and `parent`, the id of the case page they belong to) and each one has its HTML body in
+`<slug>.html`. Images go in `src/assets/archive/<slug>/`. Every page is built at `/work/archive/<slug>`, links back to
+its case page, and its old URL gets a small redirect page to it. The old videos are plain links to YouTube.
+
+The bodies are kept as published: `tests/fixtures/archive-bodies.json` holds their hashes.
 
 ## Editing copy
 

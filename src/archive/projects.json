@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "microsoft-flight-simulator",
+    "title": "Microsoft Flight Simulator",
+    "date": "2019-01",
+    "lang": "en",
+    "oldPath": "/portfolio/2019-01-01-Microsoft Flight Simulator/",
+    "parent": "flight-simulator"
+  },
+  {
+    "slug": "mont-saint-michel",
+    "title": "Le Mont Saint Michel",
+    "date": "2018-10",
+    "lang": "en",
+    "oldPath": "/portfolio/2018-10-01-MontSaintMichel/",
+    "parent": "hololens"
+  },
+  {
+    "slug": "holotour",
+    "title": "Holotour",
+    "date": "2018-02",
+    "lang": "en",
+    "oldPath": "/portfolio/2018-02-01-HoloTour/",
+    "parent": "hololens"
+  },
+  {
+    "slug": "nomadeec",
+    "title": "Nomadeec",
+    "date": "2017-09",
+    "lang": "en",
+    "oldPath": "/portfolio/2017-09-01-Nomadeec/",
+    "parent": "hololens"
+  },
+  {
+    "slug": "naval-group",
+    "title": "NavalGroup",
+    "date": "2017-07",
+    "lang": "en",
+    "oldPath": "/portfolio/2017-07-01-NavalGroup/",
+    "parent": "hololens"
+  },
+  {
+    "slug": "vinci",
+    "title": "Vinci",
+    "date": "2017-06",
+    "lang": "en",
+    "oldPath": "/portfolio/2017-06-01-Vinci/",
+    "parent": "hololens"
+  },
+  {
+    "slug": "upsa",
+    "title": "UPSA",
+    "date": "2017-04",
+    "lang": "en",
+    "oldPath": "/portfolio/2017-04-01-Upsa/",
+    "parent": "hololens"
+  },
+  {
+    "slug": "holocrane-simulator",
+    "title": "Holocrane Simulator",
+    "date": "2017-02",
+    "lang": "en",
+    "oldPath": "/portfolio/2017-02-01-HolocraneSimulator/",
+    "parent": "hololens"
+  },
+  {
+    "slug": "bgc-engineering",
+    "title": "BGC Engineering",
+    "date": "2016-12",
+    "lang": "en",
+    "oldPath": "/portfolio/2016-12-01-BGCEngineering/",
+    "parent": "hololens"
+  }
+]

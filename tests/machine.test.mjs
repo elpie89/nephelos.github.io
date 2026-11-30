@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
-  PAGES, ARTICLES, CONFIG, FIXTURES, buildTemp, cleanup, page, findAll, textOf, mdFile, norm,
+  PAGES, ARTICLES, PROJECTS, CONFIG, FIXTURES, buildTemp, cleanup, page, findAll, textOf, mdFile, norm,
 } from "./helpers.mjs";
 
 let out;
@@ -72,11 +72,11 @@ test("the other pages carry no Person (title and H1 are enough there)", () => {
   }
 });
 
-test("sitemap.xml lists exactly the pages of the page table and the articles, no markdown", () => {
+test("sitemap.xml lists exactly the pages of the page table and the imported pages, no markdown", () => {
   const xml = readFileSync(join(out, "sitemap.xml"), "utf-8");
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual([...locs].sort(), [...PAGES, ...ARTICLES].map((p) => SITE + p.url).sort());
+  assert.deepEqual([...locs].sort(), [...PAGES, ...ARTICLES, ...PROJECTS].map((p) => SITE + p.url).sort());
   assert.ok(!xml.includes(".md<"));
 });
 

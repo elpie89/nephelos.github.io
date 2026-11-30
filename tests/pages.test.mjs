@@ -3,7 +3,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join, relative, sep } from "node:path";
 import {
-  PAGES, ARTICLES, REDIRECTS, CONFIG, buildTemp, cleanup, page, all, norm, textOf, headTag, findAll, existsSync, htmlPath,
+  PAGES, ARTICLES, PROJECTS, REDIRECTS, CONFIG, buildTemp, cleanup, page, all, norm, textOf, headTag, findAll, existsSync,
+  htmlPath,
   mdFile, walk,
 } from "./helpers.mjs";
 
@@ -30,9 +31,9 @@ test("the page table has the nine pages", () => {
 test("GitHub Pages layout: every non-root page is <path>.html, no page directory with an index.html", () => {
   const files = [...walk(out)].map((f) => relative(out, f).split(sep).join("/"));
   const html = files.filter((f) => f.endsWith(".html")).sort();
-  // the only <dir>/index.html files are the redirect pages of the old blog URLs (they all end in a slash)
+  // the only <dir>/index.html files are the redirect pages of the old URLs (they all end in a slash)
   const redirects = REDIRECTS.map((r) => `${r.from.slice(1)}index.html`);
-  assert.deepEqual(html, [...PAGES, ...ARTICLES].map((p) => (p.url === "/" ? "index.html" : `${p.url.slice(1)}.html`))
+  assert.deepEqual(html, [...PAGES, ...ARTICLES, ...PROJECTS].map((p) => (p.url === "/" ? "index.html" : `${p.url.slice(1)}.html`))
     .concat(redirects).sort());
   assert.deepEqual(files.filter((f) => (f.endsWith("/index.html") && !redirects.includes(f)) || f.endsWith("/index.md")), [],
     "no <path>/index.* but the redirects");

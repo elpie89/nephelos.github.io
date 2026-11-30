@@ -1,0 +1,186 @@
+// node --test   The project pages of the old portfolio: one page per project at /work/archive/<slug>, a redirect page
+// at every old URL (/portfolio/<file name>/), the links from the case pages, and the images (WebP + fallback, sizes,
+// alt, no metadata). The text is Luca's own, imported as it was published: it is checked against its source in
+// src/archive/, not against the copy fixture of the site pages. The videos of the old pages were YouTube frames: the
+// site loads nothing remote, so each one is a plain link.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import {
+  PROJECTS, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile, existsSync, headTag, checkRedirect,
+  redirectFile,
+} from "./helpers.mjs";
+import { checkImages, checkImageDir } from "./images.mjs";
+
+let out;
+before(() => {
+  out = buildTemp();
+});
+after(cleanup);
+
+const SITE = CONFIG.siteUrl;
+const SRC = fileURLToPath(new URL("../src/", import.meta.url));
+const INDEX = JSON.parse(readFileSync(join(SRC, "archive", "projects.json"), "utf-8"));
+const PAGES = JSON.parse(readFileSync(join(SRC, "pages.json"), "utf-8"));
+const slugOf = (url) => url.slice("/work/archive/".length);
+const classes = (n) => (n.attrs.class || "").split(/\s+/).filter(Boolean);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+  "November", "December"];
+const monthYear = (iso) => `${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+const BODY_HASHES = JSON.parse(readFileSync(new URL("./fixtures/archive-bodies.json", import.meta.url), "utf-8"));
+const body = (url) => readFileSync(join(SRC, "archive", `${slugOf(url)}.html`), "utf-8").replace(/\n$/, "");
+const externalLinks = (tree) => findAll(tree, (n) => n.tag === "a" && /^https?:/.test(n.attrs.href || ""));
+
+test("the nine project pages of the old portfolio, newest first, are the ones of src/archive/projects.json", () => {
+  assert.equal(PROJECTS.length, 9);
+  const dates = PROJECTS.map((p) => p.date);
+  assert.deepEqual(dates, [...dates].sort().reverse(), "newest first");
+  const pagePath = (id) => PAGES.find((p) => p.id === id).path;
+  assert.deepEqual(INDEX.map((p) => ({ url: `/work/archive/${p.slug}`, title: p.title, date: p.date, lang: p.lang,
+    oldPath: p.oldPath, parent: pagePath(p.parent) })),
+  PROJECTS.map(({ images, videos, links, ...p }) => ({ ...p, lang: "en" })));
+});
+
+for (const p of PROJECTS) {
+  test(`${p.url}: built as work/archive/<slug>.html with its markdown copy (no directory)`, () => {
+    assert.ok(existsSync(join(out, `${p.url.slice(1)}.html`)));
+    assert.ok(existsSync(mdFile(out, p.url)));
+    assert.ok(!existsSync(join(out, p.url.slice(1))), "a directory would answer with a 301");
+  });
+
+  test(`${p.url}: title, H1, month and year, and the back link to its case page`, () => {
+    const { html, tree } = page(out, p.url);
+    assert.match(html, /^<!doctype html>\n<html lang="en">/);
+    assert.equal(textOf(findAll(tree, (n) => n.tag === "title")[0]), `${p.title} | Luca Pierabella`);
+    const h1 = findAll(tree, (n) => n.tag === "h1");
+    assert.equal(h1.length, 1);
+    assert.equal(norm(textOf(h1[0])), p.title);
+    const art = findAll(tree, (n) => n.tag === "article");
+    assert.equal(art.length, 1);
+    assert.equal(art[0].attrs.lang, "en");
+    const meta = findAll(art[0], (n) => classes(n).includes("art-m"))[0];
+    const time = findAll(meta, (n) => n.tag === "time");
+    assert.equal(time.length, 1);
+    assert.equal(time[0].attrs.datetime, p.date);
+    assert.equal(norm(textOf(time[0])), monthYear(p.date));
+    assert.equal(norm(textOf(meta)), `${monthYear(p.date)} · Original project page`);
+    const back = findAll(tree, (n) => n.tag === "a" && n.attrs.href === p.parent);
+    assert.ok(back.some((b) => classes(b).includes("bk")), `back link to ${p.parent}`);
+  });
+
+  test(`${p.url}: canonical, description, Open Graph`, () => {
+    const { tree } = page(out, p.url);
+    assert.deepEqual(findAll(tree, (n) => n.tag === "link" && n.attrs.rel === "canonical").map((n) => n.attrs.href),
+      [SITE + p.url]);
+    const d = headTag(tree, "meta", "name", "description").map((n) => n.attrs.content);
+    assert.equal(d.length, 1);
+    assert.ok(d[0].length >= 40 && d[0].length <= 160, `${d[0].length} chars`);
+    // the first paragraph of at least 60 characters, or a line naming the project and its date
+    const art = findAll(tree, (n) => classes(n).includes("art-b"))[0];
+    const first = findAll(art, (n) => n.tag === "p").map((x) => norm(textOf(x))).find((t) => t.length >= 60);
+    if (first) {
+      const stem = d[0].replace(/…$/, "");
+      assert.ok(first.startsWith(stem), `"${d[0]}" is not the start of "${first.slice(0, 80)}"`);
+    } else {
+      assert.equal(d[0], `${p.title}: project notes from ${monthYear(p.date)}, at Asobo Studio.`);
+    }
+    const og = (prop) => headTag(tree, "meta", "property", prop).map((n) => n.attrs.content);
+    assert.deepEqual(og("og:url"), [SITE + p.url]);
+    assert.deepEqual(og("og:type"), ["article"]);
+    assert.deepEqual(og("og:locale"), ["en_US"]);
+    assert.deepEqual(og("og:title"), [`${p.title} | Luca Pierabella`]);
+  });
+
+  test(`${p.url}: the body is its source, as imported, with no frame, inline style or Liquid`, () => {
+    const src = body(p.url);
+    assert.ok(page(out, p.url).html.includes(src));
+    assert.ok(!/\{%|%\}|\{\{|site\.baseurl/.test(src), "no Liquid left");
+    assert.ok(!/<!--/.test(src), "no comment (excerpt markers) left");
+    assert.ok(!/<iframe|\sstyle=|\sframeborder=|\sallowfullscreen/i.test(src), "no frame, no inline style");
+    assert.ok(!/\/assets\/portfolio\//.test(src), "no image path of the old site");
+  });
+
+  test(`${p.url}: the body has not changed since it was imported (tests/fixtures/archive-bodies.json)`, () => {
+    const file = join(SRC, "archive", `${slugOf(p.url)}.html`);
+    const hash = createHash("sha256").update(readFileSync(file, "utf-8").replace(/\r\n/g, "\n")).digest("hex");
+    assert.equal(hash, BODY_HASHES[slugOf(p.url)], `src/archive/${slugOf(p.url)}.html changed. If you edited the `
+      + "page on purpose, put its new sha256 in tests/fixtures/archive-bodies.json");
+  });
+
+  test(`${p.url}: ${p.videos.length} videos, each a plain "Video on YouTube" link, and the project links`, () => {
+    const { tree } = page(out, p.url);
+    const art = findAll(tree, (n) => classes(n).includes("art-b"))[0];
+    const videos = findAll(art, (n) => n.tag === "a" && norm(textOf(n)) === "Video on YouTube");
+    assert.deepEqual(videos.map((a) => a.attrs.href), p.videos);
+    // every external link of the old page, in order, and no other
+    assert.deepEqual(externalLinks(art).map((a) => a.attrs.href).filter((h) => !p.videos.includes(h)), p.links);
+  });
+
+  test(`${p.url}: ${p.images} images, local, with width, height, alt and a WebP source`, () => {
+    const art = findAll(page(out, p.url).tree, (n) => n.tag === "article")[0];
+    checkImages(out, art, { count: p.images, dir: "archive", where: p.url });
+  });
+
+  test(`${p.url}: the old URL ${p.oldPath} has a redirect page to it`, () => {
+    checkRedirect(out, p.oldPath, p.url);
+  });
+
+  test(`${p.url}: markdown copy starts with the title and the date, no HTML, images and video links`, () => {
+    const md = readFileSync(mdFile(out, p.url), "utf-8");
+    assert.ok(md.startsWith(`# ${p.title}\n\n`), md.slice(0, 80));
+    assert.ok(md.includes(`${monthYear(p.date)} · Original project page`));
+    assert.ok(!/<\/?[a-z][^>]*>/i.test(md), "no HTML tags");
+    assert.equal((md.match(/!\[/g) || []).length, p.images, "one markdown image per image");
+    assert.equal((md.match(/\[Video on YouTube\]\(https:\/\/www\.youtube\.com\/watch\?v=/g) || []).length, p.videos.length);
+  });
+}
+
+test("the old URL with spaces is served from a folder of the same name (GitHub Pages decodes %20)", () => {
+  const p = PROJECTS.find((x) => x.oldPath.includes(" "));
+  assert.ok(p, "the Flight Simulator page has spaces in its old URL");
+  const encoded = encodeURI(p.oldPath);
+  assert.equal(encoded, "/portfolio/2019-01-01-Microsoft%20Flight%20Simulator/");
+  assert.ok(existsSync(redirectFile(out, decodeURI(encoded))));
+});
+
+test("sitemap.xml lists every project page, and none of their old URLs", () => {
+  const xml = readFileSync(join(out, "sitemap.xml"), "utf-8");
+  for (const p of PROJECTS) {
+    assert.ok(xml.includes(`<loc>${SITE}${p.url}</loc>`), p.url);
+    assert.ok(!xml.includes("/portfolio/"), p.oldPath);
+  }
+});
+
+test("/work/hololens lists the eight HoloLens project pages under 'Original project pages', newest first", () => {
+  const { tree } = page(out, "/work/hololens");
+  const main = findAll(tree, (n) => n.tag === "main")[0];
+  const h = findAll(main, (n) => /^h[2-6]$/.test(n.tag) && norm(textOf(n)) === "Original project pages");
+  assert.equal(h.length, 1);
+  const list = findAll(main, (n) => n.tag === "ul" && n.attrs["aria-labelledby"] === h[0].attrs.id);
+  assert.equal(list.length, 1, "a list labelled by the heading");
+  const hrefs = findAll(list[0], (n) => n.tag === "a").map((a) => a.attrs.href);
+  assert.deepEqual(hrefs, PROJECTS.filter((p) => p.parent === "/work/hololens").map((p) => p.url));
+  const md = readFileSync(mdFile(out, "/work/hololens"), "utf-8");
+  for (const href of hrefs) assert.ok(md.includes(`](${SITE}${href})`), `markdown links ${href}`);
+});
+
+test("/work/flight-simulator links its original project notes", () => {
+  const { tree } = page(out, "/work/flight-simulator");
+  const main = findAll(tree, (n) => n.tag === "main")[0];
+  const a = findAll(main, (n) => n.tag === "a" && n.attrs.href === "/work/archive/microsoft-flight-simulator");
+  assert.equal(a.length, 1);
+  assert.equal(norm(textOf(a[0])), "Original project notes (2019)");
+});
+
+test("archive images: every file of assets/archive is used, and carries no metadata (EXIF, XMP, ICC, comments)", () => {
+  const files = checkImageDir(out, "archive", PROJECTS.map((p) => page(out, p.url).html));
+  assert.ok(files.length >= 13);
+});
+
+test("every project page has its images folder in src/assets/archive, and no other folder is there", () => {
+  const names = readdirSync(join(SRC, "assets", "archive")).sort();
+  assert.deepEqual(names, PROJECTS.filter((p) => p.images).map((p) => slugOf(p.url)).sort());
+});

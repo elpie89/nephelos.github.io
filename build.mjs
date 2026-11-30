@@ -90,7 +90,8 @@ export function loadCollection(name, file = join(SRC, name, COLLECTIONS[name].in
 export const loadArticles = (file) => loadCollection("writing", file);
 export const ARTICLES = loadArticles();
 /** Every imported collection, with its entries. */
-export const IMPORTED = [{ name: "writing", entries: ARTICLES }];
+export const PROJECTS = loadCollection("archive");
+export const IMPORTED = [{ name: "writing", entries: ARTICLES }, { name: "archive", entries: PROJECTS }];
 // The back link of an archived project page: the short name of its case page.
 const CASE_LABELS = { "flight-simulator": "Microsoft Flight Simulator", hololens: "HoloLens for industry" };
 // The old blog index (/writing/) now points to the Writing section of the home page.
@@ -738,7 +739,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(lines.slice(1, lines.findIndex((l) => l.startsWith("import "))).join("\n"));
     } else {
       const res = build(opts);
-      console.log(`site: ${PAGES.length} pages and ${ARTICLES.length} articles (+ markdown copies) -> ${res.out}`);
+      console.log(`site: ${PAGES.length} pages and ${ARTICLES.length} articles and ${PROJECTS.length} project pages (+ markdown copies) -> ${res.out}`);
       if (!res.cfg.bookingUrl) console.warn("site: bookingUrl is empty: \"Book a call\" opens an email instead");
       if (!res.cfg.linkedinUrl || !res.cfg.githubUrl) console.warn("site: linkedinUrl/githubUrl empty: those links and sameAs entries are omitted");
     }

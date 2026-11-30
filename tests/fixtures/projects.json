@@ -1,0 +1,59 @@
+[
+  {
+    "url": "/work/archive/microsoft-flight-simulator", "title": "Microsoft Flight Simulator", "date": "2019-01",
+    "oldPath": "/portfolio/2019-01-01-Microsoft Flight Simulator/", "parent": "/work/flight-simulator", "images": 1,
+    "videos": ["https://www.youtube.com/watch?v=ReDDgFfWlS4", "https://www.youtube.com/watch?v=BTETsm79D3A"],
+    "links": ["https://www.flightsimulator.com/", "https://www.asobostudio.com/games/microsoft-flight-simulator",
+      "https://github.com/BabylonJS/Exporters"]
+  },
+  {
+    "url": "/work/archive/mont-saint-michel", "title": "Le Mont Saint Michel", "date": "2018-10",
+    "oldPath": "/portfolio/2018-10-01-MontSaintMichel/", "parent": "/work/hololens", "images": 5,
+    "videos": ["https://www.youtube.com/watch?v=o30fGoDy660", "https://www.youtube.com/watch?v=-uv0Aa-o9xo",
+      "https://www.youtube.com/watch?v=x8uskAYFvAk"],
+    "links": ["http://www.holoforge.io/work/history-and-culture-through-mixed-reality",
+      "https://www.microsoft.com/inculture/arts/le-mont-saint-michel-mixed-reality/"]
+  },
+  {
+    "url": "/work/archive/holotour", "title": "Holotour", "date": "2018-02",
+    "oldPath": "/portfolio/2018-02-01-HoloTour/", "parent": "/work/hololens", "images": 1,
+    "videos": ["https://www.youtube.com/watch?v=pLd9WPlaMpY"],
+    "links": ["http://www.holoforge.io/work/holotour"]
+  },
+  {
+    "url": "/work/archive/nomadeec", "title": "Nomadeec", "date": "2017-09",
+    "oldPath": "/portfolio/2017-09-01-Nomadeec/", "parent": "/work/hololens", "images": 1,
+    "videos": ["https://www.youtube.com/watch?v=9faG8dUHJuk"],
+    "links": ["http://www.holoforge.io/work/shaping-future-telemedecine"]
+  },
+  {
+    "url": "/work/archive/naval-group", "title": "NavalGroup", "date": "2017-07",
+    "oldPath": "/portfolio/2017-07-01-NavalGroup/", "parent": "/work/hololens", "images": 1,
+    "videos": ["https://www.youtube.com/watch?v=n1C_HSzEcZU", "https://www.youtube.com/watch?v=VFdjVJxJWwE&t=7988s"],
+    "links": ["http://www.holoforge.io/work/naval-group"]
+  },
+  {
+    "url": "/work/archive/vinci", "title": "Vinci", "date": "2017-06",
+    "oldPath": "/portfolio/2017-06-01-Vinci/", "parent": "/work/hololens", "images": 1,
+    "videos": [],
+    "links": ["http://www.holoforge.io/work/vinci-autoroutes"]
+  },
+  {
+    "url": "/work/archive/upsa", "title": "UPSA", "date": "2017-04",
+    "oldPath": "/portfolio/2017-04-01-Upsa/", "parent": "/work/hololens", "images": 1,
+    "videos": ["https://www.youtube.com/watch?v=u-MYDMRDK3s"],
+    "links": ["http://www.holoforge.io/work/upsa"]
+  },
+  {
+    "url": "/work/archive/holocrane-simulator", "title": "Holocrane Simulator", "date": "2017-02",
+    "oldPath": "/portfolio/2017-02-01-HolocraneSimulator/", "parent": "/work/hololens", "images": 1,
+    "videos": [],
+    "links": ["http://www.holoforge.io/work/holoforge-industrial-training"]
+  },
+  {
+    "url": "/work/archive/bgc-engineering", "title": "BGC Engineering", "date": "2016-12",
+    "oldPath": "/portfolio/2016-12-01-BGCEngineering/", "parent": "/work/hololens", "images": 1,
+    "videos": ["https://www.youtube.com/watch?v=-WYJfbktnl8"],
+    "links": []
+  }
+]

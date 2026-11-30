@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  PAGES, ARTICLES, REDIRECTS, CONFIG, buildTemp, cleanup, textFiles, walk, page, findAll, resolveInternal, htmlPath,
+  PAGES, ARTICLES, PROJECTS, REDIRECTS, CONFIG, buildTemp, cleanup, textFiles, walk, page, findAll, resolveInternal, htmlPath,
   existsSync, redirectFile, parseHtmlFile,
 } from "./helpers.mjs";
 
@@ -16,8 +16,8 @@ before(() => {
 });
 after(cleanup);
 
-/** Every built HTML page: the site pages, the imported articles and the redirect pages of the old blog URLs. */
-const builtPages = () => [...PAGES, ...ARTICLES].map((p) => ({ url: p.url, tree: page(out, p.url).tree }))
+/** Every built HTML page: the site pages, the imported pages and the redirect pages of the old URLs. */
+const builtPages = () => [...PAGES, ...ARTICLES, ...PROJECTS].map((p) => ({ url: p.url, tree: page(out, p.url).tree }))
   .concat(REDIRECTS.map((r) => ({ url: r.from, tree: parseHtmlFile(redirectFile(out, r.from)) })));
 
 const EMAIL = "hello@nephelos.com";
@@ -43,7 +43,15 @@ const ARTICLE_HOSTS = [
   "forums.autodesk.com", "tech-artists.org", "help.autodesk.com", "cgreminders.tumblr.com", "knowledge.autodesk.com",
   "www.valvesoftware.com", "bitbucket.org", "svn.companyname.com",
 ];
+// Hosts named by the archived project pages of the old portfolio (the videos, now links, and the project pages):
+// allowed in those files only (work/archive/<slug>.html and work/archive/<slug>.md).
+const PROJECT_HOSTS = [
+  "www.youtube.com", "www.holoforge.io", "www.microsoft.com", "www.flightsimulator.com", "www.asobostudio.com",
+];
 const isArticleFile = (file) => /^writing\/[a-z0-9-]+\.(html|md)$/.test(file.split("\\").join("/"));
+const isProjectFile = (file) => /^work\/archive\/[a-z0-9-]+\.(html|md)$/.test(file.split("\\").join("/"));
+const allowedHosts = (file) => [...ALLOWED_HOSTS, ...(isArticleFile(file) ? ARTICLE_HOSTS : []),
+  ...(isProjectFile(file) ? PROJECT_HOSTS : [])];
 
 /** Every host named by an absolute URL (http, https, or protocol-relative in an attribute or a link) in `text`. */
 function urlHosts(text) {
@@ -98,7 +106,7 @@ test("every absolute URL of the output names an allowed host, and no subdomain o
   for (const f of ["llms.txt", "sitemap.xml", "robots.txt", "index.html", "index.md"]) assert.ok(files.some((x) => x.file === f), f);
   const bad = [];
   for (const f of files) {
-    const allowed = isArticleFile(f.file) ? [...ALLOWED_HOSTS, ...ARTICLE_HOSTS] : ALLOWED_HOSTS;
+    const allowed = allowedHosts(f.file);
     for (const h of urlHosts(f.text)) if (!allowed.includes(h)) bad.push(`${f.file}: ${h}`);
     if (SUBDOMAIN.test(f.text)) bad.push(`${f.file}: ${f.text.match(SUBDOMAIN)[0]}`);
   }
@@ -139,7 +147,7 @@ const isCanonicalPath = (ref) => {
 test("every internal link, stylesheet, icon and font resolves to a built file", () => {
   const broken = [];
   const pages = builtPages();
-  assert.equal(pages.length, PAGES.length + 2 * ARTICLES.length + 1);
+  assert.equal(pages.length, PAGES.length + 2 * (ARTICLES.length + PROJECTS.length) + 1);
   for (const p of pages) {
     const { tree } = p;
     for (const n of findAll(tree, (x) => x.attrs && (x.attrs.href !== undefined || x.attrs.src !== undefined))) {
