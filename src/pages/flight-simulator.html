@@ -3,10 +3,12 @@
 <p class="bkp" data-nomd><a class="bk lk" href="/#engineer">{{include:arrow-back}} All work</a></p>
 <p class="cs-m" data-nomd><span>Case 02</span> <span>Asobo Studio</span> <span>2019-2022</span></p>
 <h1>{{h1}}</h1>
+{{figure:msfs-hero fig=1 class=cs-fig}}
 <div class="cs-b">
 <div class="cs-t">
 <p>Microsoft Flight Simulator came with an SDK, so third-party developers could add aircraft, airports and missions. Asobo Studio chose glTF, an open JSON format, to move 3D data between tools and its own engine. I worked on it as Senior Technical Artist, from 2019 to 2022.</p>
 <p>Taking the job meant leaving my comfort zone: from Unity to a custom engine, from Maya to 3ds Max, from C# to Python and C++, from shaders to tools. My job was to watch how artists worked and remove what slowed them down.</p>
+{{figure:flight-simulator-gltf-pipeline fig=2}}
 <p>What I built:</p>
 <ul>
 <li>support for 3ds Max Containers and XRef in the exporter, so large scenes could be split and reused, and animations exported separately from the model;</li>
@@ -19,14 +21,17 @@
 <p><a class="lk" href="/work/archive/microsoft-flight-simulator">Original project notes (2019)</a></p>
 </div>
 <aside class="cs-a">
+<details class="dt"><summary>At a glance</summary>
 <h2>Problem</h2>
 <p>A flight simulator with a marketplace: internal teams and third-party developers all had to get aircraft, airports and scenery from 3ds Max into a custom engine, through one open format.</p>
 <h2>What I did</h2>
 <p>Extended the open source BabylonJS glTF exporter (100+ commits), built the 3ds Max tools as a Python SDK, and a tool that kept every artist's exporters and scripts up to date.</p>
 <h2>Result</h2>
 <p>The pipeline shipped with the 2020 game and its SDK, with more than 10 glTF extensions published with JSON schemas.</p>
+</details>
 </aside>
 </div>
+<figure class="fg cs-gal"><div class="fg-3">{{image:msfs-glider}}{{image:msfs-monument-valley}}{{image:msfs-cockpit}}</div><figcaption><span class="fig" data-nomd>FIG 3</span> What the pipeline fed: the shipped game. <span class="fg-c">Images: Microsoft / Asobo Studio</span></figcaption></figure>
 <nav class="nx" aria-label="Next case">
 <a href="{{url:hololens}}"><small>Next case</small> <b>HoloLens for industry</b> {{include:arrow}}</a>
 <a class="btn" href="{{bookingHref}}">Book a call</a>

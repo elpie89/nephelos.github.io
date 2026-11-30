@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PAGES, buildTemp, cleanup, page, findAll, existsSync } from "./helpers.mjs";
+import { PAGES, buildTemp, cleanup, page, findAll, existsSync, parseCss } from "./helpers.mjs";
 
 let out;
 before(() => {
@@ -15,35 +15,6 @@ after(cleanup);
 
 const CSS = readFileSync(fileURLToPath(new URL("../src/assets/site.css", import.meta.url)), "utf-8");
 
-/** Rules of a stylesheet: { media: null (always) | max-width in px | -1 (another media query), sels, decls, order }. */
-function parseCss(css) {
-  const rules = [];
-  let order = 0;
-  const decls = (s) => Object.fromEntries(s.split(";").map((d) => d.split(":")).filter((d) => d.length >= 2)
-    .map(([k, ...v]) => [k.trim(), v.join(":").trim()]));
-  const read = (str, media) => {
-    let j = 0;
-    while (j < str.length) {
-      const open = str.indexOf("{", j);
-      if (open < 0) break;
-      const sel = str.slice(j, open).trim();
-      if (sel.startsWith("@")) {
-        let depth = 1;
-        let k = open + 1;
-        for (; depth && k < str.length; k++) depth += str[k] === "{" ? 1 : str[k] === "}" ? -1 : 0;
-        const m = /^@media\s*\(max-width:\s*(\d+)px\)$/.exec(sel);
-        if (sel.startsWith("@media")) read(str.slice(open + 1, k - 1), m ? +m[1] : -1);
-        j = k;
-      } else {
-        const close = str.indexOf("}", open);
-        rules.push({ media, sels: sel.split(",").map((s) => s.trim()), decls: decls(str.slice(open + 1, close)), order: order++ });
-        j = close + 1;
-      }
-    }
-  };
-  read(css.replace(/\/\*[\s\S]*?\*\//g, ""), null);
-  return rules;
-}
 const RULES = parseCss(CSS);
 
 /** Does `sel` select the k-th (1-based) four-sides card link? Returns its specificity [ids, classes, types] or null. */

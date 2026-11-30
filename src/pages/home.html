@@ -20,11 +20,12 @@
 <section class="st2" aria-label="Four sides">
 <div class="w">
 <ul class="fcs">
-<li><a class="fc" href="#engineer" data-md-card><span class="fig" aria-hidden="true">FIG 0.1</span> {{include:iso-engineer}}<b data-label>Engineer</b> <span>Tools, 3D pipelines and automation that a whole team uses every day. Luxottica since 2022, Microsoft Flight Simulator before that.</span> <em>Selected work {{include:arrow}}</em></a></li>
-<li><a class="fc" href="{{url:founder}}" data-md-card><span class="fig" aria-hidden="true">FIG 0.2</span> {{include:iso-founder}}<b data-label>Founder</b> <span>Hectiq, the game studio I'm building for the long term: two games, one shipped on PC and Switch. And Spiga, my holding.</span> <em>Go to page {{include:arrow}}</em></a></li>
-<li><a class="fc" href="{{url:nephelos}}" data-md-card><span class="fig" aria-hidden="true">FIG 0.3</span> {{include:iso-sovereignty}}<b data-label>Digital sovereignty</b> <span>Nephelos: my own infrastructure, European providers where it matters, and AI agents with boundaries.</span> <em>Go to page {{include:arrow}}</em></a></li>
-<li><a class="fc" href="{{url:investor}}" data-md-card><span class="fig" aria-hidden="true">FIG 0.4</span> {{include:iso-investor}}<b data-label>Investor</b> <span>Value investor for more than ten years. Business angel through Spiga since 2025, in the sectors I believe in.</span> <em>Go to page {{include:arrow}}</em></a></li>
+<li><a class="fc" href="#engineer" data-md-card><span class="fig" aria-hidden="true">FIG 0.1</span> <span class="fth">{{picture:msfs-glider-thumb}}</span><b data-label>Engineer</b> <span>Tools, 3D pipelines and automation that a whole team uses every day. Luxottica since 2022, Microsoft Flight Simulator before that.</span> <em>Selected work {{include:arrow}}</em></a></li>
+<li><a class="fc" href="{{url:founder}}" data-md-card><span class="fig" aria-hidden="true">FIG 0.2</span> <span class="fth">{{picture:painted-kingdoms-7-thumb}}</span><b data-label>Founder</b> <span>Hectiq, the game studio I'm building for the long term: two games, one shipped on PC and Switch. And Spiga, my holding.</span> <em>Go to page {{include:arrow}}</em></a></li>
+<li><a class="fc" href="{{url:nephelos}}" data-md-card><span class="fig" aria-hidden="true">FIG 0.3</span> <span class="fth">{{picture:home-sovereignty-thumb}}</span><b data-label>Digital sovereignty</b> <span>Nephelos: my own infrastructure, European providers where it matters, and AI agents with boundaries.</span> <em>Go to page {{include:arrow}}</em></a></li>
+<li><a class="fc" href="{{url:investor}}" data-md-card><span class="fig" aria-hidden="true">FIG 0.4</span> <span class="fth">{{picture:home-investor-chart}}</span><b data-label>Investor</b> <span>Value investor for more than ten years. Business angel through Spiga since 2025, in the sectors I believe in.</span> <em>Go to page {{include:arrow}}</em></a></li>
 </ul>
+<div class="fcs-c">Engineer image: Microsoft / Asobo Studio · Founder image: Hectiq</div>
 </div>
 </section>
 
@@ -37,9 +38,12 @@
 <article class="lux">
 <p class="cl" data-nomd>Case 01 · <span>Luxottica · since 2022</span></p>
 <h3><a href="{{url:luxottica}}">Luxottica: tools and 3D pipelines for 100+ artists</a></h3>
+{{figure:luxottica-capture-to-asset fig=1 class=card-fig}}
 <div class="pdr pdr-3">
+<details class="pdr-d dt"><summary>Problem and what I did</summary>
 <div><h4>Problem</h4><p>Luxottica's digital team creates the 3D assets for all the group's brands. More than 100 artists work in 3ds Max every day, and the pipeline has to keep up with new techniques without stopping production.</p></div>
 <div><h4>What I did</h4><p>Since 2022, as an independent consultant, I've written most of the 3ds Max plugins the team uses and helped build its 3D pipelines. Now I work on new tools and pipelines (photogrammetry, Gaussian splatting, AI) and take the prototypes we build with the team into production.</p></div>
+</details>
 <div><h4>Result</h4><p>Tools used every day by more than 100 artists, in a collaboration that has lasted over four years and is ongoing.</p></div>
 </div>
 <p><a class="lk" href="{{url:luxottica}}">Read the case {{include:arrow}}</a></p>
@@ -47,21 +51,27 @@
 
 <div class="two">
 <article class="sm-c">
+{{figure:msfs-monument-valley-band fig=2 class=card-fig}}
 <p class="cl" data-nomd>Case 02 · <span>Asobo Studio · 2019-2022</span></p>
 <h3><a href="{{url:flight-simulator}}">Microsoft Flight Simulator: the glTF pipeline</a></h3>
 <div class="pdr">
+<details class="pdr-d dt"><summary>Problem and what I did</summary>
 <div><h4>Problem</h4><p>A flight simulator with a marketplace: internal teams and third-party developers all had to get aircraft, airports and scenery from 3ds Max into a custom engine, through one open format.</p></div>
 <div><h4>What I did</h4><p>Extended the open source BabylonJS glTF exporter (100+ commits), built the 3ds Max tools as a Python SDK, and a tool that kept every artist's exporters and scripts up to date.</p></div>
+</details>
 <div><h4>Result</h4><p>The pipeline shipped with the 2020 game and its SDK, with more than 10 glTF extensions published with JSON schemas.</p></div>
 </div>
 <p><a class="lk" href="{{url:flight-simulator}}">Read the case {{include:arrow}}</a></p>
 </article>
 <article class="sm-c">
+{{figure:mont-saint-michel-final-band fig=3 class=card-fig}}
 <p class="cl" data-nomd>Case 03 · <span>Asobo Studio</span></p>
 <h3><a href="{{url:hololens}}">HoloLens for industry</a></h3>
 <div class="pdr">
+<details class="pdr-d dt"><summary>Problem and what I did</summary>
 <div><h4>Problem</h4><p>Enterprise apps on HoloLens for medical, naval and industrial clients: lots of 3D and UI on a headset that must hold 60 fps, often in production cycles of about two months.</p></div>
 <div><h4>What I did</h4><p>UI, 3D integration, custom shaders and animation for Naval Group, Vinci, Nomadeec, UPSA, BGC Engineering and Holocrane, plus HoloTour and the Le Mont Saint Michel experience. I grew a shared "master shader" so each project started from the last one.</p></div>
+</details>
 <div><h4>Result</h4><p>Apps running at 60 fps, and a shader library that raised quality from project to project without costing production time.</p></div>
 </div>
 <p><a class="lk" href="{{url:hololens}}">Read the case {{include:arrow}}</a></p>
@@ -82,6 +92,7 @@
 <div class="w">
 <p class="eb" data-nomd><span>02</span> Founder</p>
 <h2 id="founder-h"><b>A studio for the long run, and my holding.</b></h2>
+<figure class="fg gms"><div class="fg-2">{{image:painted-kingdoms-hero}}{{image:los-pingheros-hero}}</div><figcaption><span class="fig" data-nomd>FIG 4</span> Painted Kingdoms, in development, and Los Pingheros, shipped in 2025. <span class="fg-c">Images: Hectiq</span></figcaption></figure>
 <div class="hq">
 <div>
 <h3>Hectiq: the company I'm building for the long term</h3>
@@ -90,6 +101,7 @@
 <div>
 <p class="pf"><span class="fig" data-label>Why games</span> I'm convinced that in the age of AI, the projects that last are the ones that need a lot of creativity. Games are that kind of project.</p>
 <p><a class="lk" href="{{url:founder}}">Hectiq and Spiga {{include:arrow}}</a></p>
+<figure class="fg hq-s"><div class="fg-2">{{image:painted-kingdoms-3}}{{image:painted-kingdoms-5}}{{image:los-pingheros-1}}{{image:los-pingheros-14}}</div><figcaption><span class="fig" data-nomd>FIG 5</span> Painted Kingdoms and Los Pingheros. <span class="fg-c">Images: Hectiq</span></figcaption></figure>
 </div>
 </div>
 <div class="sp"><h3 class="fig">Spiga</h3><p>Spiga is my holding. It's how I work as a consultant, and how I invest as a business angel, in the sectors I believe in.</p></div>
@@ -101,6 +113,7 @@
 <p class="eb" data-nomd><span>03</span> Nephelos · Digital sovereignty</p>
 <h2 id="sovereignty-h"><b>If you can't unplug it, it isn't yours.</b></h2>
 <p class="intro">Nephelos means cloud, in Greek. Just not someone else's. It's how I run my digital life and my work. Owning your data should be the default, not the exception. That doesn't mean running every server yourself: it means deciding where your data lives, who can read it, and being able to leave.</p>
+{{figure:nephelos-who-sees-what fig=6 class=sec-fig}}
 <div class="ncta"><p>Want this for your company? Agents on your data, with boundaries you can explain.</p><a class="btn" href="{{url:work-with-me}}">Work with me</a> <a class="btn gh" href="{{url:nephelos}}">Nephelos {{include:arrow}}</a></div>
 </div>
 </section>
@@ -126,12 +139,17 @@
 <section class="sec" id="about" aria-labelledby="about-h">
 <div class="w">
 <h2 class="eb" id="about-h"><span aria-hidden="true">06</span> About</h2>
+<div class="ab">
+<div>
 <div class="ab-t">
 <p>I'm Luca Pierabella, an engineer based in Bordeaux, France.{{#if italianByOrigin}} Italian by origin.{{/if}}</p>
 <p>Today I wear four hats. As an engineer, I work as an independent consultant: 3D tools, pipelines and real-time content. As a founder, I run Hectiq, the game studio I co-founded in 2023 and the company I'm building for the long term, and Spiga, my holding. As a believer in digital sovereignty, I run my own infrastructure and a team of AI agents on it. As a private investor with a passion for finance, I've been a value investor for more than ten years and a business angel since 2025.</p>
 <p>What ties them together: I'd rather own than rent. My data, my tools, a piece of the companies I believe in. And I'm lazy in the useful way: I'd rather automate a task than do it twice.</p>
 </div>
 <p><a class="lk" href="{{url:about}}">About {{include:arrow}}</a></p>
+</div>
+{{figure:luca-portrait fig=7}}
+</div>
 </div>
 </section>
 

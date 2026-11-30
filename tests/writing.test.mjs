@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import {
   ARTICLES, REDIRECTS, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile, existsSync, headTag, walk,
   checkRedirect,
+  withoutCaptions,
 } from "./helpers.mjs";
 import { imageSize, imageMetadata, checkImages, checkImageDir } from "./images.mjs";
 
@@ -92,7 +93,7 @@ for (const a of ARTICLES) {
 
   test(`${a.url}: the article body is its source, as imported`, () => {
     const src = readFileSync(join(SRC, "writing", `${slugOf(a.url)}.html`), "utf-8").replace(/\n$/, "");
-    assert.ok(page(out, a.url).html.includes(src));
+    assert.ok(withoutCaptions(page(out, a.url).html).includes(src), "the body, plus the image captions only");
     assert.ok(!/\{%|%\}|\{\{|site\.baseurl/.test(src), "no Liquid left");
     assert.ok(!/<!--/.test(src), "no comment (excerpt markers) left");
   });
@@ -181,9 +182,10 @@ test("home: Writing lists the Hectiq Devlog first, then the eleven older article
   assert.ok(links.lastIndexOf("https://hectiqgames.substack.com/") < links.indexOf(ARTICLES[0].url), "Substack first");
   const heading = findAll(sec, (n) => /^h[3-6]$/.test(n.tag) && norm(textOf(n)) === "Older writing");
   assert.equal(heading.length, 1, "an 'Older writing' heading");
-  const list = findAll(sec, (n) => (n.tag === "ol" || n.tag === "ul") && findAll(n, (x) => x.tag === "a"
-    && (x.attrs.href || "").startsWith("/writing/")).length)[0];
-  const items = findAll(list, (n) => n.tag === "li");
+  // the first articles, then the older ones in a second list (folded on the phone)
+  const lists = findAll(sec, (n) => (n.tag === "ol" || n.tag === "ul") && findAll(n, (x) => x.tag === "a"
+    && (x.attrs.href || "").startsWith("/writing/")).length);
+  const items = lists.flatMap((list) => findAll(list, (n) => n.tag === "li"));
   assert.equal(items.length, 11);
   items.forEach((li, i) => {
     const a = ARTICLES[i];

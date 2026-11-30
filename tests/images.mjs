@@ -62,8 +62,11 @@ export function checkImages(out, art, { count, dir, bareGif = false, where: page
   }
 }
 
-/** The files of /assets/<dir>/ in the output: every one used by `htmls` (built pages), none with metadata. */
-export function checkImageDir(out, dir, htmls) {
+/**
+ * The files of /assets/<dir>/ in the output: every one used by `htmls` (built pages), none with metadata. With
+ * `variants`, every <stem>-<width>.webp or .avif has a <stem>-<width>.jpg and is no heavier than it.
+ */
+export function checkImageDir(out, dir, htmls, { variants = false } = {}) {
   const files = [...walk(join(out, "assets", dir))].map((f) => relative(out, f).split(sep).join("/"));
   const used = new Set();
   const re = new RegExp(`/assets/${dir}/[^\\s"',]+`, "g");
@@ -72,8 +75,16 @@ export function checkImageDir(out, dir, htmls) {
   const bad = [];
   for (const f of files) {
     const ext = extname(f);
-    assert.ok([".jpg", ".png", ".webp", ".gif"].includes(ext), f);
+    assert.ok([".jpg", ".png", ".webp", ".gif", ".avif", ".svg"].includes(ext), f);
     for (const m of imageMetadata(readFileSync(join(out, f)), ext)) bad.push(`${f}: ${m}`);
+    if (!variants || ![".webp", ".avif"].includes(ext)) continue;
+    const jpg = f.replace(/\.(webp|avif)$/, ".jpg");
+    if (!/-\d+\.(webp|avif)$/.test(f) || !existsSync(join(out, jpg))) {
+      bad.push(`${f}: no JPEG of the same width`);
+      continue;
+    }
+    const [a, b] = [f, jpg].map((x) => statSync(join(out, x)).size);
+    if (a > b) bad.push(`${f} (${a} bytes) is larger than ${jpg} (${b} bytes)`);
   }
   assert.deepEqual(bad, []);
   return files;
@@ -176,6 +187,24 @@ export function imageMetadata(buf, ext) {
         throw new Error(`bad GIF block 0x${buf[i].toString(16)} at ${i}`);
       }
     }
+  } else if (ext === ".avif") {
+    // an ISO BMFF file: EXIF is an item of type "Exif", XMP a "mime" item holding an x:xmpmeta packet
+    assert.equal(buf.toString("latin1", 4, 8), "ftyp", "AVIF ftyp box");
+    const s = buf.toString("latin1");
+    if (s.includes("Exif")) found.push("AVIF Exif");
+    if (/xmpmeta|ns\.adobe\.com\/xap/.test(s)) found.push("AVIF XMP");
+  } else if (ext === ".svg") {
+    // a static drawing: no script, no event handler, no inline style, no link or resource outside the file
+    const s = buf.toString("utf-8");
+    if (/<script/i.test(s)) found.push("SVG script");
+    if (/<foreignObject/i.test(s)) found.push("SVG foreignObject");
+    if (/<metadata/i.test(s)) found.push("SVG metadata");
+    if (/\son[a-z]+\s*=/i.test(s)) found.push("SVG event handler");
+    if (/\sstyle\s*=/i.test(s)) found.push("SVG style attribute");
+    for (const m of s.matchAll(/\s(?:xlink:)?href\s*=\s*["']([^"']*)["']/gi)) {
+      if (!m[1].startsWith("#")) found.push(`SVG link ${m[1]}`);
+    }
+    if (/url\(\s*["']?(?!#)/i.test(s)) found.push("SVG url() outside the file");
   }
   return found;
 }

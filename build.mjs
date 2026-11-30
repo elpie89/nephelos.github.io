@@ -12,7 +12,8 @@
 //   assets/             CSS, fonts, favicon, share images (og/)
 //
 // Template syntax (src/*.html): {{name}} (a variable of the page), {{include:partial}}, {{url:pageId}},
-// {{navcur:pageId}} (aria-current on the current page) and {{#if flag}}...{{/if}} (no nesting).
+// {{navcur:pageId}} (aria-current on the current page), {{figure:id}} and {{picture:id}} (an image of
+// src/figures.json, see figureHtml) and {{#if flag}}...{{/if}} (no nesting).
 // Anything left unresolved fails the build. So does any U+2014 (em dash) or editorial note in the output.
 import {
   readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, statSync, existsSync, rmSync, renameSync, copyFileSync,
@@ -233,6 +234,10 @@ function resolveExpr(expr, ctx) {
   const i = expr.indexOf(":");
   const [kind, arg] = i < 0 ? [expr, null] : [expr.slice(0, i), expr.slice(i + 1)];
   switch (kind) {
+    case "figure":
+    case "picture":
+    case "image":
+      return figureHtml(kind, arg, ctx);
     case "include":
       return partial(arg);
     case "url":
@@ -244,6 +249,171 @@ function resolveExpr(expr, ctx) {
       if (arg === null && Object.hasOwn(ctx.vars, expr)) return ctx.vars[expr];
       throw new Error(`${ctx.where}: unknown placeholder {{${expr}}}`);
   }
+}
+
+// ---------------------------------------------------------------- images
+
+/** Pixel size of a PNG, JPEG, GIF, WebP or AVIF file, or of an SVG with width and height: { width, height }. */
+export function imageSize(buf, file = "image") {
+  const latin = (a, b) => buf.toString("latin1", a, b);
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47 && latin(12, 16) === "IHDR") {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (latin(0, 4).startsWith("GIF8")) return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  if (buf.length > 4 && buf.readUInt16BE(0) === 0xffd8) {
+    for (let i = 2; i + 9 < buf.length;) {
+      if (buf[i] !== 0xff) break;
+      const m = buf[i + 1];
+      if (m === 0xff) {
+        i++;
+        continue;
+      }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+      }
+      if (m === 0xd9 || m === 0xda) break;
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }
+  if (latin(0, 4) === "RIFF" && latin(8, 12) === "WEBP") {
+    const chunk = latin(12, 16);
+    if (chunk === "VP8 ") return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+    if (chunk === "VP8L") {
+      const b = buf.readUInt32LE(21);
+      return { width: (b & 0x3fff) + 1, height: ((b >>> 14) & 0x3fff) + 1 };
+    }
+    if (chunk === "VP8X") return { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 };
+  }
+  if (latin(4, 12) === "ftypavif") {
+    const i = buf.indexOf("ispe", 0, "latin1"); // image spatial extents: version and flags, then width and height
+    if (i > 0) return { width: buf.readUInt32BE(i + 8), height: buf.readUInt32BE(i + 12) };
+  }
+  const svg = /<svg\b[^>]*>/.exec(buf.toString("utf-8", 0, 4096));
+  if (svg) {
+    const w = /\swidth="([\d.]+)"/.exec(svg[0]);
+    const h = /\sheight="([\d.]+)"/.exec(svg[0]);
+    if (w && h) return { width: Math.round(+w[1]), height: Math.round(+h[1]) };
+  }
+  throw new Error(`${file}: cannot read the size of this image`);
+}
+
+/**
+ * The images placed with {{figure:id}} or {{picture:id}}: src/figures.json, one entry per image, keyed by id.
+ *   src      a raster image: the path of its files without the width and extension, "/assets/img/about/luca-portrait"
+ *            for luca-portrait-720.jpg, -1440.jpg, the same widths in .webp (and .avif), and optionally -full.jpg;
+ *            or a schema: the path of its .svg file
+ *   phone    a schema only: the .svg shown below 760 px (the vertical version, 360 wide)
+ *   alt      the alt text (required)
+ *   caption  the line after "FIG n" (optional)
+ *   credit   "Image: Microsoft / Asobo Studio", "Photo: ...": required for any image that is not Luca's own
+ *   own      true for Luca's own images and schemas (no credit)
+ *   sizes    the sizes attribute (default: the text column)
+ *   full     a raster image: the full size .jpg the image links to, when it is not <src>-full.jpg (a crop links to
+ *            the whole image)
+ */
+const FIGURES_FILE = join(SRC, "figures.json");
+export const FIGURES = existsSync(FIGURES_FILE) ? readJson(FIGURES_FILE) : {};
+const FIGURE_SIZES = "(max-width: 760px) 100vw, 720px";
+const IMG_EXT = { jpg: "image/jpeg", webp: "image/webp", avif: "image/avif" };
+
+/** The files of a figure entry, read from src/assets: widths (smallest first) per format, the full size file, sizes. */
+export function figureFiles(id, fig = FIGURES[id]) {
+  const where = `figures.json ${JSON.stringify(id)}`;
+  if (!fig) throw new Error(`unknown figure ${id}`);
+  if (typeof fig.src !== "string" || !fig.src) throw new Error(`${where}: no src (the path of the image without its -<width>.jpg)`);
+  if (typeof fig.alt !== "string" || !fig.alt.trim()) throw new Error(`${where}: no alt text`);
+  if (fig.own !== true && !(typeof fig.credit === "string" && fig.credit.trim())) {
+    throw new Error(`${where}: an image that is not our own needs a credit`);
+  }
+  const local = (path) => {
+    if (typeof path !== "string" || !/^\/assets\/[a-z0-9/_-]+(\.(svg|jpg|webp|avif))?$/.test(path) || path.includes("..")) {
+      throw new Error(`${where}: bad path ${JSON.stringify(path)}`);
+    }
+    return join(SRC, path.slice(1));
+  };
+  const sizeOf = (path) => {
+    const file = local(path);
+    if (!existsSync(file)) throw new Error(`${where}: ${path} is not a file of src/assets`);
+    return imageSize(readFileSync(file), path);
+  };
+  if (fig.src.endsWith(".svg")) {
+    const out = { svg: { src: fig.src, ...sizeOf(fig.src) } };
+    if (fig.phone) out.phone = { src: fig.phone, ...sizeOf(fig.phone) };
+    return out;
+  }
+  const dir = dirname(local(fig.src));
+  const base = basename(fig.src);
+  const formats = { jpg: [], webp: [], avif: [] };
+  let full = null;
+  for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+    const m = /^(.+)-(\d+|full)\.(jpg|webp|avif)$/.exec(name);
+    if (!m || m[1] !== base) continue;
+    const path = `${fig.src}-${m[2]}.${m[3]}`;
+    const size = sizeOf(path);
+    if (m[2] === "full") {
+      if (m[3] === "jpg") full = { src: path, ...size };
+      continue;
+    }
+    if (size.width !== +m[2]) throw new Error(`${where}: ${path} is ${size.width} px wide`);
+    formats[m[3]].push({ src: path, ...size });
+  }
+  if (!formats.jpg.length) throw new Error(`${where}: no ${fig.src}-<width>.jpg in src/assets`);
+  if (fig.full) {
+    if (!fig.full.endsWith(".jpg")) throw new Error(`${where}: full must be a .jpg file`);
+    full = { src: fig.full, ...sizeOf(fig.full) };
+  }
+  for (const f of Object.values(formats)) f.sort((a, b) => a.width - b.width);
+  for (const ext of ["webp", "avif"]) {
+    for (const f of formats[ext]) {
+      if (!formats.jpg.some((j) => j.width === f.width)) throw new Error(`${where}: ${f.src} has no JPEG of its width`);
+    }
+  }
+  return { ...formats, full, sizes: fig.sizes || FIGURE_SIZES };
+}
+
+const srcsetOf = (files) => files.map((f) => `${f.src} ${f.width}w`).join(", ");
+
+/**
+ * {{figure:id [fig=label] [class=a,b]}}: a <figure> with the image and a caption, "FIG n" (counted on the page, or
+ * the label given), the caption line and the credit. A raster image is a <picture> (AVIF and WebP sources, a JPEG
+ * with a srcset) linked to its full size file; a schema switches to its vertical version below 760 px.
+ * {{picture:id}}: the image alone, for cards and thumbnails. {{image:id}}: the image alone, linked to its full size
+ * file, for the images of a gallery that shares one caption. The first image of a page loads eagerly, the others lazily.
+ */
+function figureHtml(kind, arg, ctx) {
+  const [id, ...opts] = String(arg || "").trim().split(/\s+/);
+  const opt = Object.fromEntries(opts.map((o) => {
+    const m = /^(fig|class)=([\w.,-]+)$/.exec(o);
+    if (!m) throw new Error(`${ctx.where}: bad option ${o} in {{${kind}:${arg}}}`);
+    return [m[1], m[2]];
+  }));
+  const fig = FIGURES[id];
+  if (!fig) throw new Error(`${ctx.where}: unknown figure ${id}`);
+  const files = figureFiles(id, fig);
+  const state = ctx.figures || (ctx.figures = { n: 0, images: 0 });
+  const lazy = state.images++ ? ' loading="lazy"' : "";
+  const alt = escHtml(fig.alt);
+  let pic;
+  if (files.svg) {
+    const phone = files.phone ? `<source media="(max-width: 760px)" srcset="${files.phone.src}" width="${files.phone.width}" `
+      + `height="${files.phone.height}">` : "";
+    pic = `<picture>${phone}<img src="${files.svg.src}" width="${files.svg.width}" height="${files.svg.height}" alt="${alt}"`
+      + `${lazy} decoding="async"></picture>`;
+  } else {
+    const top = files.jpg[files.jpg.length - 1];
+    const sources = ["avif", "webp"].filter((x) => files[x].length)
+      .map((x) => `<source type="${IMG_EXT[x]}" srcset="${srcsetOf(files[x])}" sizes="${files.sizes}">`).join("");
+    pic = `<picture>${sources}<img src="${top.src}" srcset="${srcsetOf(files.jpg)}" sizes="${files.sizes}" `
+      + `width="${top.width}" height="${top.height}" alt="${alt}"${lazy} decoding="async"></picture>`;
+    if (kind !== "picture") pic = `<a class="fg-a" href="${(files.full || top).src}">${pic}</a>`;
+  }
+  if (kind !== "figure") return pic;
+  const label = opt.fig || String(++state.n);
+  const line = fig.caption ? [escHtml(fig.caption)] : [];
+  if (fig.credit) line.push(`<span class="fg-c">${escHtml(fig.credit)}</span>`);
+  const cap = `<span class="fig" data-nomd>FIG ${escHtml(label)}</span>${line.length ? ` ${line.join(" ")}` : ""}`;
+  const cls = ["fg", ...(files.svg ? ["sch"] : []), ...(opt.class ? opt.class.split(",") : [])].join(" ");
+  return `<figure class="${cls}">${pic}<figcaption>${cap}</figcaption></figure>`;
 }
 
 // ---------------------------------------------------------------- JSON-LD
@@ -308,8 +478,8 @@ function jsonLdTags(page, cfg) {
 
 const VOID = new Set(["br", "img", "meta", "link", "hr", "input", "source", "wbr", "path", "circle", "rect"]);
 const BLOCK = new Set([
-  "main", "section", "article", "aside", "header", "footer", "div", "nav", "figure", "p", "ul", "ol", "li",
-  "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "dl", "dt", "dd", "pre", "table",
+  "main", "section", "article", "aside", "header", "footer", "div", "nav", "figure", "details", "p", "ul", "ol", "li",
+  "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "dl", "dt", "dd", "pre", "table", "figcaption",
 ]);
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
@@ -365,18 +535,25 @@ export function textOf(node) {
   return node.children.map(textOf).join("");
 }
 
-// data-nomd keeps a label out of the markdown copy. Only a span or p with one of these classes may carry it.
-export const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp"];
+// data-nomd keeps a label out of the markdown copy. Only a span or p with one of these classes may carry it, or the
+// caption the build adds under an imported image (figcaption.fz). art-o is the "Older writing" line of an article.
+export const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp", "art-o"];
 function noMd(n) {
   if (!("data-nomd" in n.attrs)) return false;
   const cls = (n.attrs.class || "").split(/\s+/);
+  if (n.tag === "figcaption" && cls.includes("fz")) return true;
   if (!["span", "p"].includes(n.tag) || !cls.some((c) => NOMD_CLASSES.includes(c))) {
     throw new Error(`data-nomd is only for labels (a span or p with class ${NOMD_CLASSES.join(", ")}), found on <${n.tag} class="${n.attrs.class || ""}">`);
   }
   return true;
 }
+// A <summary> is the toggle of a folded block ("Show 7 older articles"): the markdown copy keeps the content only.
+// The Older/Newer/All writing links at the end of an article (nav.an) are site navigation, not part of the article.
+// So is "On this page" (nav.toc), the list of its sections.
+const isArticleNav = (n) => n.tag === "nav" && (n.attrs.class || "").split(/\s+/).some((c) => c === "an" || c === "toc");
 const skipMd = (n) => typeof n !== "string"
-  && (n.tag === "svg" || n.tag === "script" || n.tag === "style" || noMd(n) || n.attrs["aria-hidden"] === "true");
+  && (n.tag === "svg" || n.tag === "script" || n.tag === "style" || n.tag === "summary" || isArticleNav(n) || noMd(n)
+    || n.attrs["aria-hidden"] === "true");
 const mdEscape = (s) => s.replace(/([\\*_[\]`])/g, "\\$1");
 
 function absUrl(href, cfg) {
@@ -397,10 +574,11 @@ function inlineMd(node, cfg) {
     return t ? `**${t}.** ` : "";
   }
   if (node.tag === "a" && "data-md-card" in node.attrs) {
-    // a card that is one big link: "**Label.** text [call to action](url)"
+    // a card that is one big link: "**Label.** text [call to action](url)", without its thumbnail (span.fth)
     const href = absUrl(node.attrs.href || "", cfg);
     const go = node.children.find((c) => typeof c !== "string" && c.tag === "em");
-    const body = node.children.filter((c) => c !== go).map((c) => inlineMd(c, cfg)).join("").replace(/\s+/g, " ").trim();
+    const thumb = (c) => typeof c !== "string" && (c.attrs.class || "").split(/\s+/).includes("fth");
+    const body = node.children.filter((c) => c !== go && !thumb(c)).map((c) => inlineMd(c, cfg)).join("").replace(/\s+/g, " ").trim();
     const t = go ? textOf(go).replace(/\s+/g, " ").trim() : "";
     return href && t ? `${body} [${mdEscape(t)}](${mdUrl(href)})` : body;
   }
@@ -458,10 +636,11 @@ function blocksMd(node, cfg, out) {
       blocksMd(c, cfg, out);
     } else if (c.tag === "ul" || c.tag === "ol") {
       const items = c.children.filter((li) => typeof li !== "string" && li.tag === "li" && !skipMd(li));
+      const start = c.tag === "ol" && /^\d+$/.test(c.attrs.start || "") ? +c.attrs.start : 1;
       out.push(items.map((li, i) => {
         const parts = [];
         blocksMd(li, cfg, parts);
-        return `${c.tag === "ol" ? `${i + 1}.` : "-"} ${parts.join(" ").replace(/\s+/g, " ").trim()}`;
+        return `${c.tag === "ol" ? `${start + i}.` : "-"} ${parts.join(" ").replace(/\s+/g, " ").trim()}`;
       }).join("\n"));
     } else if (c.tag === "p" || c.tag === "dt" || c.tag === "dd") {
       run.push(...c.children);
@@ -564,12 +743,122 @@ function brandHtml(page) {
     : "<span><b>Luca Pierabella</b></span>";
 }
 
-/** The "Older writing" list of the home page: every article, newest first, with its date. */
-function olderWritingHtml() {
-  const items = ARTICLES.map((a) => `<li><a href="${a.path}"><time datetime="${a.date}">${longDate(a.date)}</time> `
-    + `<span lang="${a.lang}">${escHtml(a.title)}</span>${a.lang === "it" ? " <small>(in Italian)</small>" : ""}</a></li>`);
-  return `<h3 class="ow-h" id="older-writing-h">Older writing</h3>\n<ol class="ow" aria-labelledby="older-writing-h">\n${items.join("\n")}\n</ol>`;
+// The home page shows this many older articles as cards with a thumbnail; the others are a list, folded on the phone
+// (open on desktop, see site.css).
+export const OLDER_WRITING_SHOWN = 3;
+
+/**
+ * The thumbnail of an article card: its first image (cropped to 16:10 by the stylesheet), with the WebP source and
+ * the srcset of the body; an article without images gets a typographic tile with its year. Decorative: no alt text.
+ */
+export function articleThumb(body, a) {
+  const img = /<img\b[^>]*>/.exec(body);
+  if (!img) return `<span class="oc-i oc-t" aria-hidden="true"><b>${a.date.slice(0, 4)}</b><span lang="${a.lang}">${escHtml(a.title)}</span></span>`;
+  const attr = (tag, name) => (new RegExp(`\\s${name}="([^"]*)"`).exec(tag) || [])[1];
+  const sizes = "(max-width: 760px) 100vw, 380px";
+  const srcset = (s) => (s && /\s\d+w(,|$)/.test(s) ? ` srcset="${s}" sizes="${sizes}"` : s ? ` srcset="${s}"` : "");
+  const tag = img[0];
+  const pic = /<picture>((?:(?!<\/picture>)[\s\S])*?)<\/picture>/.exec(body);
+  const webp = pic && pic[1].includes(tag) ? /<source type="image\/webp"[^>]*>/.exec(pic[1]) : null;
+  const imgHtml = `<img src="${attr(tag, "src")}"${srcset(attr(tag, "srcset"))} width="${attr(tag, "width")}" `
+    + `height="${attr(tag, "height")}" alt="" loading="lazy" decoding="async">`;
+  const inner = webp ? `<picture><source type="image/webp"${srcset(attr(webp[0], "srcset"))}>${imgHtml}</picture>` : imgHtml;
+  return `<span class="oc-i" aria-hidden="true">${inner}</span>`;
 }
+
+/** The "Older writing" part of the home page: every article, newest first, with its date; the newest as cards. */
+function olderWritingHtml() {
+  const label = (a) => `<time datetime="${a.date}">${longDate(a.date)}</time>${a.lang === "it" ? " · In Italian" : ""}`;
+  const cards = ARTICLES.slice(0, OLDER_WRITING_SHOWN).map((a) => {
+    const body = readFileSync(join(SRC, "writing", `${a.slug}.html`), "utf-8");
+    return `<li><a class="oc" href="${a.path}">${articleThumb(body, a)}<small>${label(a)}</small> `
+      + `<b lang="${a.lang}">${escHtml(a.title)}</b></a></li>`;
+  });
+  const rest = ARTICLES.slice(OLDER_WRITING_SHOWN).map((a) => `<li><a href="${a.path}"><time datetime="${a.date}">${longDate(a.date)}</time> `
+    + `<span lang="${a.lang}">${escHtml(a.title)}</span>${a.lang === "it" ? " <small>(in Italian)</small>" : ""}</a></li>`);
+  let html = `<h3 class="ow-h" id="older-writing-h">Older writing</h3>\n<ol class="ocs" aria-labelledby="older-writing-h">\n${cards.join("\n")}\n</ol>`;
+  if (rest.length) {
+    html += `\n<details class="ow-m dt"><summary>Show ${rest.length} older article${rest.length > 1 ? "s" : ""}</summary>\n`
+      + `<ol class="ow" start="${OLDER_WRITING_SHOWN + 1}" aria-labelledby="older-writing-h">\n${rest.join("\n")}\n</ol>\n</details>`;
+  }
+  return html;
+}
+
+/** Older / Newer links at the end of an article (articles.json order, newest first), and the way back to the list. */
+function moreWritingHtml(i) {
+  const link = (a, label) => `<a class="an-${label === "Older" ? "o" : "n"}" href="${a.path}"><small>${label}</small> `
+    + `<b lang="${a.lang}">${escHtml(a.title)}</b> <span>${longDate(a.date)}</span></a>`;
+  const links = [];
+  if (i < ARTICLES.length - 1) links.push(link(ARTICLES[i + 1], "Older"));
+  if (i > 0) links.push(link(ARTICLES[i - 1], "Newer"));
+  links.push(`<a class="lk an-a" href="/#writing">All writing ${partial("arrow")}</a>`);
+  return `<nav class="an" aria-label="More writing">\n${links.join("\n")}\n</nav>`;
+}
+
+// An image of an imported body at least this wide is shown wide (up to 960 px), a smaller one in the text column.
+export const WIDE_IMAGE = 1200;
+
+/**
+ * An imported body with its figures laid out and captioned: each <figure> gets a class (fg col: in the text column,
+ * fg wide: an image of WIDE_IMAGE px or more, fg pair: two or more images side by side) and a caption, "FIG n", the
+ * original alt text and a link to the full size file (the img src, the largest one). The text of the body itself is
+ * left as published.
+ */
+export function captionFigures(body) {
+  let n = 0;
+  return body.replace(/<figure>((?:(?!<\/figure>)[\s\S])*?)<\/figure>/g, (m, inner) => {
+    const imgs = [...inner.matchAll(/<img\b[^>]*>/g)].map((x) => ({
+      src: (/\ssrc="([^"]+)"/.exec(x[0]) || [])[1],
+      // the alt is attribute text: decoded, then escaped again for the caption text and the link label
+      alt: escHtml(decode((/\salt="([^"]*)"/.exec(x[0]) || [])[1] || "")),
+      width: +((/\swidth="(\d+)"/.exec(x[0]) || [])[1] || 0),
+    }));
+    if (!imgs.length || imgs.some((i) => !i.src) || /<figcaption/.test(inner)) return m;
+    const kind = imgs.length > 1 ? "pair" : imgs[0].width >= WIDE_IMAGE ? "wide" : "col";
+    const text = imgs.map((i) => i.alt).filter(Boolean).join(" · ");
+    const links = imgs.map((i) => `<a href="${i.src}"${i.alt ? ` aria-label="Full size: ${i.alt}"` : ""}>Full size</a>`);
+    const cap = `<span class="fig">FIG ${++n}</span> ${text ? `<span aria-hidden="true">${text}</span> ` : ""}`;
+    return `<figure class="fg ${kind}">${inner}<figcaption class="fz" data-nomd>${cap}${links.join(" ")}</figcaption></figure>`;
+  });
+}
+
+/** Code blocks of an imported body with a header naming their language (language-x class), for the eye only. */
+export function labelCode(body) {
+  return body.replace(/<pre><code class="language-([\w+-]+)">((?:(?!<\/pre>)[\s\S])*)<\/pre>/g,
+    (m, lang, rest) => `<div class="cb"><span class="cb-h" aria-hidden="true">${lang}</span>`
+      + `<pre><code class="language-${lang}">${rest}</pre></div>`);
+}
+
+/**
+ * The credit of the cover of an archived project page, above the body: the figure <slug>-cover of src/figures.json
+ * (the card of the page on /work/hololens) is the image the imported body opens with, so only its credit is shown.
+ * Pages with their own images at the top have no cover (ARCHIVE_NO_COVER).
+ */
+const ARCHIVE_NO_COVER = new Set(["mont-saint-michel"]);
+export function archiveCover(slug, body, where = slug) {
+  const id = `${slug}-cover`;
+  if (ARCHIVE_NO_COVER.has(slug) || !FIGURES[id]) return "";
+  if (!/^\s*<figure>/.test(body)) throw new Error(`${where}: figures.json has ${id}, but the body does not open with its cover image`);
+  return FIGURES[id].credit ? `<p class="art-cr">${escHtml(FIGURES[id].credit)}</p>` : "";
+}
+
+/** The body of an imported page as built: figures captioned, code blocks labelled. */
+export const articleBody = (body) => labelCode(captionFigures(body));
+
+/** "On this page": the sections of a body (its h2 with an id), when it has three or more. */
+export function articleToc(body) {
+  const hs = findAll(parseHtml(body), (n) => n.tag === "h2" && n.attrs.id);
+  if (hs.length < 3) return "";
+  const links = hs.map((h) => `<li><a href="#${escHtml(h.attrs.id)}">${escHtml(textOf(h).replace(/\s+/g, " ").trim())}</a></li>`);
+  return `<nav class="toc" aria-label="On this page"><span class="fig" aria-hidden="true">On this page</span>`
+    + `<ul>${links.join("")}</ul></nav>`;
+}
+
+/** Reading time of a body, at 200 words a minute: "6 min read". */
+export const readTime = (body) => {
+  const words = textOf(parseHtml(body.replace(/<pre>[\s\S]*?<\/pre>/g, ""))).split(/\s+/).filter(Boolean).length;
+  return `${Math.max(1, Math.round(words / 200))} min read`;
+};
 
 /**
  * The page left at an old URL: an immediate refresh to the new page, its canonical URL, a visible link, and noindex.
@@ -657,7 +946,7 @@ function writeSite(out, cfg) {
   // bodies are checked by checkOutput like every other page (no em dash, no editorial note): the imported text has none.
   const articleTpl = readFileSync(join(SRC, "article.html"), "utf-8").replace(/\n$/, "");
   for (const { name, entries } of IMPORTED) {
-    for (const a of entries) {
+    for (const [i, a] of entries.entries()) {
       const body = readFileSync(join(SRC, name, `${a.slug}.html`), "utf-8").replace(/\n$/, "");
       const title = `${a.title} | Luca Pierabella`;
       const archived = name === "archive";
@@ -669,9 +958,15 @@ function writeSite(out, cfg) {
         : { backHref: "/#writing", backText: "Writing" };
       writePage(page, `${name}/${a.slug}.html`, articleTpl, {
         ogType: "article",
-        vars: { ...back, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US" },
-        flags: { italian: a.lang === "it", archived },
-        articleBody: body,
+        vars: {
+          ...back, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US",
+          moreWriting: archived ? "" : moreWritingHtml(i),
+          readTime: archived ? "" : ` · ${readTime(body)}`,
+          toc: articleToc(body),
+          cover: archived ? archiveCover(a.slug, body, `archive/${a.slug}.html`) : "",
+        },
+        flags: { italian: a.lang === "it", archived, writing: !archived },
+        articleBody: articleBody(body),
       });
     }
   }

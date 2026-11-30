@@ -72,6 +72,15 @@ export const mdPlain = (md) => norm(md
   .replace(/\*\*/g, "")
   .replace(/^#+ /gm, ""));
 export { textOf, findAll, existsSync };
+/**
+ * A built page without what the build adds to an imported body: the captions and layout classes of its figures, and
+ * the language header of its code blocks. What is left is the imported body.
+ */
+export const withoutCaptions = (html) => html
+  .replace(/<figcaption class="fz" data-nomd>[\s\S]*?<\/figcaption>/g, "")
+  .replace(/<figure class="fg (?:col|wide|pair)">/g, "<figure>")
+  .replace(/<div class="cb"><span class="cb-h" aria-hidden="true">[\w+-]+<\/span>/g, "")
+  .replace(/<\/pre><\/div>/g, "</pre>");
 
 /**
  * The redirect page left at an old URL `from`: an immediate refresh to `to`, its canonical URL, noindex, a visible link
@@ -111,4 +120,97 @@ export function resolveInternal(out, href) {
   const direct = join(out, path.slice(1));
   if (isFile(direct)) return direct;
   return isFile(`${direct}.html`) ? `${direct}.html` : null;
+}
+
+/** Rules of a stylesheet: { media: null (always) | max-width in px | -1 (another media query), sels, decls, order }. */
+export function parseCss(css) {
+  const rules = [];
+  let order = 0;
+  const decls = (s) => Object.fromEntries(s.split(";").map((d) => d.split(":")).filter((d) => d.length >= 2)
+    .map(([k, ...v]) => [k.trim(), v.join(":").trim()]));
+  const read = (str, media) => {
+    let j = 0;
+    while (j < str.length) {
+      const open = str.indexOf("{", j);
+      if (open < 0) break;
+      const sel = str.slice(j, open).trim();
+      if (sel.startsWith("@")) {
+        let depth = 1;
+        let k = open + 1;
+        for (; depth && k < str.length; k++) depth += str[k] === "{" ? 1 : str[k] === "}" ? -1 : 0;
+        const m = /^@media\s*\(max-width:\s*(\d+)px\)$/.exec(sel);
+        if (sel.startsWith("@media")) read(str.slice(open + 1, k - 1), m ? +m[1] : -1);
+        j = k;
+      } else {
+        const close = str.indexOf("}", open);
+        rules.push({ media, sels: sel.split(",").map((s) => s.trim()), decls: decls(str.slice(open + 1, close)), order: order++ });
+        j = close + 1;
+      }
+    }
+  };
+  read(css.replace(/\/\*[\s\S]*?\*\//g, ""), null);
+  return rules;
+}
+
+/**
+ * Specificity [ids, classes, types] of `sel` on the element `chain[chain.length - 1]` (chain: the element and its
+ * ancestors, root first), or null when it does not match. Only tags, classes, descendant and child combinators and a
+ * trailing pseudo-element are understood; any other selector is reported as `undefined` (not understood).
+ */
+export function selectorMatch(sel, chain, { pseudo = null } = {}) {
+  const parts = sel.replace(/\s*>\s*/g, " > ").trim().split(/\s+/);
+  const last = parts[parts.length - 1];
+  const pm = /::?([\w-]+)$/.exec(last);
+  if ((pm ? pm[1] : null) !== pseudo) return null;
+  if (pm) parts[parts.length - 1] = last.slice(0, pm.index);
+  const compounds = [];
+  for (const p of parts) {
+    if (p === ">") {
+      compounds.push(">");
+      continue;
+    }
+    const m = /^([a-z][a-z0-9]*)?((?:\.[\w-]+)*)$/.exec(p);
+    if (!m || (!m[1] && !m[2])) return undefined;
+    compounds.push({ tag: m[1] || null, classes: m[2].split(".").filter(Boolean) });
+  }
+  const hit = (c, n) => (!c.tag || n.tag === c.tag)
+    && c.classes.every((k) => (n.attrs.class || "").split(/\s+/).includes(k));
+  // match right to left
+  let i = chain.length - 1;
+  let k = compounds.length - 1;
+  if (!hit(compounds[k], chain[i])) return null;
+  for (k--, i--; k >= 0; k--) {
+    if (compounds[k] === ">") {
+      k--;
+      if (i < 0 || !hit(compounds[k], chain[i])) return null;
+      i--;
+      continue;
+    }
+    while (i >= 0 && !hit(compounds[k], chain[i])) i--;
+    if (i < 0) return null;
+    i--;
+  }
+  const real = compounds.filter((c) => c !== ">");
+  return [0, real.reduce((a, c) => a + c.classes.length, 0), real.filter((c) => c.tag).length + (pm ? 1 : 0)];
+}
+
+/**
+ * The computed value of `prop` for an element (its ancestor chain, root first) at a viewport width, by media,
+ * specificity and source order. `shorthand(decls)` may read the value from a shorthand property.
+ */
+export function cascade(rules, chain, width, prop, { pseudo = null, shorthand = () => undefined } = {}) {
+  let best = null;
+  for (const r of rules) {
+    if (r.media === -1 || (r.media !== null && width > r.media)) continue;
+    const v = r.decls[prop] ?? shorthand(r.decls);
+    if (v === undefined) continue;
+    for (const s of r.sels) {
+      const spec = selectorMatch(s, chain, { pseudo });
+      if (!spec) continue;
+      const key = [...spec, r.order];
+      const j = best ? key.findIndex((x, l) => x !== best.key[l]) : 0;
+      if (!best || (j >= 0 && key[j] > best.key[j])) best = { key, value: v };
+    }
+  }
+  return best?.value;
 }
