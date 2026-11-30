@@ -18,6 +18,10 @@ const KNOWN_LONG_DESCRIPTIONS = {
   "/work/luxottica": "description is 165 characters, over the 155 limit",
 };
 
+// Share images: the home one everywhere, a variant for these pages.
+const OG_VARIANT = { "/nephelos": "og-nephelos.png", "/work/luxottica": "og-luxottica.png" };
+const OG_ALT = "Luca Pierabella, engineer, founder and private investor. I build tools people use every day.";
+
 test("the page table has the nine pages", () => {
   assert.equal(PAGES.length, 9);
 });
@@ -98,6 +102,22 @@ for (const p of PAGES) {
     assert.equal(tw("twitter:card").length, 1);
     assert.deepEqual(tw("twitter:title"), [p.title]);
     assert.deepEqual(tw("twitter:description"), [p.description]);
+  });
+
+  test(`${p.url}: share image: absolute og:image with size and alt, twitter:image, large card`, () => {
+    const { tree } = page(out, p.url);
+    const og = (prop) => headTag(tree, "meta", "property", prop).map((n) => n.attrs.content);
+    const tw = (name) => headTag(tree, "meta", "name", name).map((n) => n.attrs.content);
+    const img = `${SITE}/assets/og/${OG_VARIANT[p.url] || "og-home.png"}`;
+    assert.deepEqual(og("og:image"), [img]);
+    assert.match(img, /^https:\/\//);
+    assert.deepEqual(og("og:image:width"), ["1200"]);
+    assert.deepEqual(og("og:image:height"), ["630"]);
+    assert.deepEqual(og("og:image:alt"), [OG_ALT]);
+    assert.deepEqual(tw("twitter:card"), ["summary_large_image"]);
+    assert.deepEqual(tw("twitter:image"), [img]);
+    assert.deepEqual(tw("twitter:image:alt"), [OG_ALT]);
+    assert.ok(existsSync(join(out, new URL(img).pathname.slice(1))), `${img} is not in the build`);
   });
 
   test(`${p.url}: html lang=en, viewport, skip link to main, no script but JSON-LD`, () => {

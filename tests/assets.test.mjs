@@ -1,8 +1,17 @@
 // node --test   The stylesheet: four-sides cards padded consistently at every width, link underlines visible.
-import { test } from "node:test";
+// The brand mark, the favicon and the share images.
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PAGES, buildTemp, cleanup, page, findAll, existsSync } from "./helpers.mjs";
+
+let out;
+before(() => {
+  out = buildTemp();
+});
+after(cleanup);
 
 const CSS = readFileSync(fileURLToPath(new URL("../src/assets/site.css", import.meta.url)), "utf-8");
 
@@ -120,4 +129,87 @@ test("link underlines are visible: every text-decoration-color has at least 3:1 
     assert.ok(contrast(c, bg) >= 3, `${r.sels.join(",")}: ${v} = ${c} is ${contrast(c, bg).toFixed(2)}:1 against ${bg}`);
   }
   assert.ok(found.length >= 1, "the inline link rule sets an underline colour");
+});
+
+// ---------------------------------------------------------------- brand mark, favicon, share images
+
+const ACCENT = "#3DD68C";
+/** The mark: a corner L in the text colour and the accent square. */
+function checkMark(svg, size, where) {
+  assert.equal(svg.attrs.class, "mk", where);
+  assert.equal(svg.attrs.width, String(size), where);
+  assert.equal(svg.attrs.height, String(size), where);
+  assert.equal(svg.attrs.viewBox, "0 0 24 24", where);
+  assert.equal(svg.attrs["aria-hidden"], "true", where);
+  assert.equal(svg.attrs.focusable, "false", where);
+  const paths = findAll(svg, (n) => n.tag === "path");
+  assert.equal(paths.length, 1, where);
+  assert.equal(paths[0].attrs.d, "M4 2.5V20h17.5", where);
+  assert.equal(paths[0].attrs.stroke, "currentColor", where);
+  const rects = findAll(svg, (n) => n.tag === "rect");
+  assert.equal(rects.length, 1, `${where}: only the accent square, no frame or bars of the old mark`);
+  assert.deepEqual([rects[0].attrs.x, rects[0].attrs.y, rects[0].attrs.width, rects[0].attrs.height], ["14", "5", "6", "6"], where);
+  assert.equal(rects[0].attrs.fill.toUpperCase(), ACCENT, where);
+  assert.equal(findAll(svg, (n) => n.tag === "circle").length, 0, `${where}: the old dot is gone`);
+}
+
+for (const p of PAGES) {
+  test(`${p.url}: header and footer carry the brand mark (corner L and accent square)`, () => {
+    const { html, tree } = page(out, p.url);
+    const header = findAll(tree, (n) => n.tag === "header")[0];
+    const footer = findAll(tree, (n) => n.tag === "footer")[0];
+    const hm = findAll(header, (n) => n.tag === "svg" && n.attrs.class === "mk");
+    const fm = findAll(footer, (n) => n.tag === "svg" && n.attrs.class === "mk");
+    assert.equal(hm.length, 1);
+    assert.equal(fm.length, 1);
+    checkMark(hm[0], 22, "header");
+    checkMark(fm[0], 16, "footer");
+    assert.ok(!/mk-d/.test(html), "no trace of the old mark");
+  });
+}
+
+test("the stylesheet has no rule left for the old mark", () => {
+  assert.ok(!/mk-d/.test(CSS));
+});
+
+const FAVICON_SRC = fileURLToPath(new URL("../src/assets/favicon.svg", import.meta.url));
+test("favicon: the mark on a dark tile, accent square, no comment, no external resource", () => {
+  for (const f of [FAVICON_SRC, join(out, "assets", "favicon.svg")]) {
+    const svg = readFileSync(f, "utf-8");
+    assert.ok(!svg.includes("<!--"), `${f}: no XML comment`);
+    assert.ok(svg.toUpperCase().includes(ACCENT), `${f}: accent square`);
+    assert.match(svg, /<path d="M8 6\.5V24\.5h17\.5"/, `${f}: corner L`);
+    assert.ok(!/<circle/.test(svg), `${f}: not the old mark`);
+    assert.ok(!/href=|url\(/.test(svg), `${f}: no external resource`);
+  }
+});
+
+/** Chunks of a PNG file: [{ type, data }]. Throws if it is not a PNG. */
+function pngChunks(buf) {
+  assert.deepEqual([...buf.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], "PNG signature");
+  const chunks = [];
+  for (let i = 8; i < buf.length;) {
+    const len = buf.readUInt32BE(i);
+    chunks.push({ type: buf.toString("latin1", i + 4, i + 8), data: buf.subarray(i + 8, i + 8 + len) });
+    i += 12 + len;
+  }
+  return chunks;
+}
+const OG_IMAGES = ["og-home.png", "og-nephelos.png", "og-luxottica.png"];
+// Chunks that would carry text, camera data or a timestamp into a public file
+const METADATA_CHUNKS = ["tEXt", "iTXt", "zTXt", "eXIf", "tIME"];
+
+test("share images: in the build, PNG 1200x630, no metadata chunk", () => {
+  const src = fileURLToPath(new URL("../src/assets/og/", import.meta.url));
+  assert.deepEqual(readdirSync(src).sort(), [...OG_IMAGES].sort());
+  for (const name of OG_IMAGES) {
+    const f = join(out, "assets", "og", name);
+    assert.ok(existsSync(f), `${f} missing`);
+    const chunks = pngChunks(readFileSync(f));
+    assert.equal(chunks[0].type, "IHDR", name);
+    assert.deepEqual([chunks[0].data.readUInt32BE(0), chunks[0].data.readUInt32BE(4)], [1200, 630], name);
+    assert.equal(chunks.at(-1).type, "IEND", name);
+    const meta = chunks.map((c) => c.type).filter((t) => METADATA_CHUNKS.includes(t));
+    assert.deepEqual(meta, [], `${name} carries metadata`);
+  }
 });

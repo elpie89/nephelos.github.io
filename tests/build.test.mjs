@@ -114,6 +114,7 @@ test("config: defaults, validation and the Book a call fallback", () => {
   assert.throws(() => loadConfig({ ...CONFIG, linkedinUrl: "http://linkedin.example" }), /https URL/);
   assert.throws(() => loadConfig({ ...CONFIG, email: "not an email" }), /email/);
   assert.equal(loadConfig({ ...CONFIG, ogImage: "/assets/og.png" }).ogImage, "https://pierabellaluca.com/assets/og.png");
+  assert.throws(() => loadConfig({ ...CONFIG, ogImage: "http://example.org/og.png" }), /https URL/);
 });
 
 test("the pages of the build are the nine of the page table", () => {
@@ -152,8 +153,22 @@ test("default build: Book a call opens the booking page, footer links LinkedIn a
     assert.deepEqual(person.sameAs, [LINKEDIN, GITHUB, "https://hectiqgames.substack.com/"], url);
   }
   const home = page(out, "/").html;
+  assert.match(home, /<meta property="og:image" content="https:\/\/pierabellaluca.com\/assets\/og\/og-home.png">/);
+  assert.match(home, /<meta name="twitter:card" content="summary_large_image">/);
+});
+
+test("no ogImage configured: no share image on pages without their own, a small card; page overrides still apply", () => {
+  const out = buildTemp({ ogImage: "" });
+  const home = page(out, "/").html;
   assert.ok(!/og:image|twitter:image/.test(home));
   assert.match(home, /<meta name="twitter:card" content="summary">/);
+  const neph = page(out, "/nephelos").html;
+  assert.match(neph, /<meta property="og:image" content="https:\/\/pierabellaluca.com\/assets\/og\/og-nephelos.png">/);
+  assert.match(neph, /<meta name="twitter:card" content="summary_large_image">/);
+});
+
+test("a site-relative ogImage must be a file of src/assets", () => {
+  assert.throws(() => buildTemp({ ogImage: "/assets/og/missing.png" }), /missing\.png/);
 });
 
 test("empty links: Book a call writes an email; no LinkedIn or GitHub link and no sameAs for them", () => {
@@ -183,7 +198,7 @@ test("configured links: booking page, LinkedIn, GitHub (also in sameAs) and og:i
     bookingUrl: "https://cal.example.org/luca",
     linkedinUrl: "https://www.linkedin.com/in/example",
     githubUrl: "https://github.com/example",
-    ogImage: "/assets/og.png",
+    ogImage: "/assets/og/og-luxottica.png",
   });
   const { html, tree } = page(out, "/");
   const book = findAll(tree, (n) => n.tag === "a" && textOf(n).trim() === "Book a call");
@@ -193,7 +208,7 @@ test("configured links: booking page, LinkedIn, GitHub (also in sameAs) and og:i
   const ld = JSON.parse(textOf(findAll(tree, (n) => n.tag === "script")[0]));
   const person = ld["@graph"].find((i) => i["@type"] === "Person");
   assert.deepEqual(person.sameAs, ["https://www.linkedin.com/in/example", "https://github.com/example", "https://hectiqgames.substack.com/"]);
-  assert.match(html, /<meta property="og:image" content="https:\/\/pierabellaluca.com\/assets\/og.png">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/pierabellaluca.com\/assets\/og\/og-luxottica.png">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
 });
 
