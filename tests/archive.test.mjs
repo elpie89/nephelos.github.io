@@ -165,6 +165,8 @@ test("/work/hololens lists the eight HoloLens project pages under 'Original proj
   assert.equal(h.length, 1);
   const list = findAll(main, (n) => n.tag === "ul" && n.attrs["aria-labelledby"] === h[0].attrs.id);
   assert.equal(list.length, 1, "a list labelled by the heading");
+  // the site removes the list markers: role="list" keeps it a list for VoiceOver
+  assert.equal(list[0].attrs.role, "list");
   const hrefs = findAll(list[0], (n) => n.tag === "a").map((a) => a.attrs.href);
   assert.deepEqual(hrefs, PROJECTS.filter((p) => p.parent === "/work/hololens").map((p) => p.url));
   const md = readFileSync(mdFile(out, "/work/hololens"), "utf-8");
