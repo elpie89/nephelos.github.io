@@ -90,6 +90,7 @@
       "MaxToolUpdater, a 3ds Max plugin with Perforce integration that updated exporters and scripts on every desktop. Before, updates were daily and manual;",
       "documentation, and more than 10 glTF extensions published in the SDK with their JSON schemas.",
       "Along the way, 100+ commits went back to the open source BabylonJS exporter.",
+      "Original project notes (2019)",
       "A flight simulator with a marketplace: internal teams and third-party developers all had to get aircraft, airports and scenery from 3ds Max into a custom engine, through one open format.",
       "Extended the open source BabylonJS glTF exporter (100+ commits), built the 3ds Max tools as a Python SDK, and a tool that kept every artist's exporters and scripts up to date.",
       "The pipeline shipped with the 2020 game and its SDK, with more than 10 glTF extensions published with JSON schemas.",
@@ -98,6 +99,15 @@
     "/work/hololens": [
       "At Asobo Studio, before Flight Simulator, I built mixed reality apps on HoloLens. On Nomadeec, a telemedicine platform, the challenge was a UI with many elements and very different animations, on a two-month schedule. I used sprites and a tweening system instead of Unity's standard UI and animator: the app ran at 60 fps. Afterwards I kept the tweening and dropped the sprites, because they left too little freedom to the artists.",
       "On every project I extended the team's master shader, with the features Unity's built-in shaders didn't have. Each new project got them for free.",
+      "Original project pages",
+      "Le Mont Saint Michel",
+      "HoloTour",
+      "Nomadeec",
+      "Naval Group",
+      "Vinci",
+      "UPSA",
+      "Holocrane Simulator",
+      "BGC Engineering",
       "Enterprise apps on HoloLens for medical, naval and industrial clients: lots of 3D and UI on a headset that must hold 60 fps, often in production cycles of about two months.",
       "UI, 3D integration, custom shaders and animation for Naval Group, Vinci, Nomadeec, UPSA, BGC Engineering and Holocrane, plus HoloTour and the Le Mont Saint Michel experience. I grew a shared \"master shader\" so each project started from the last one.",
       "Apps running at 60 fps, and a shader library that raised quality from project to project without costing production time.",
@@ -172,7 +182,13 @@
       "I'm Luca Pierabella, an engineer based in Bordeaux, France. Italian by origin.",
       "I studied computer graphics at BigRock in Treviso and Computer Science at the University of L'Aquila. I started on the art side of real-time 3D and kept moving toward the technical end: rigs, shaders, then the tools and pipelines that let a whole team ship. From 2016 to 2022 I was at Asobo Studio: HoloLens apps for industrial, medical and tourism clients, then the 3ds Max tools and glTF pipeline for Microsoft Flight Simulator.",
       "Today I wear four hats. As an engineer, I work as an independent consultant: 3D tools, pipelines and real-time content. As a founder, I run Hectiq, the game studio I co-founded in 2023 and the company I'm building for the long term, and Spiga, my holding. As a believer in digital sovereignty, I run my own infrastructure and a team of AI agents on it. As a private investor with a passion for finance, I've been a value investor for more than ten years and a business angel since 2025.",
-      "What ties them together: I'd rather own than rent. My data, my tools, a piece of the companies I believe in. And I'm lazy in the useful way: I'd rather automate a task than do it twice."
+      "What ties them together: I'd rather own than rent. My data, my tools, a piece of the companies I believe in. And I'm lazy in the useful way: I'd rather automate a task than do it twice.",
+      "Earlier Unity work",
+      "Filter Hierarchy",
+      "Copy Components Tool",
+      "Object Duplicator",
+      "Vegetation Shader",
+      "Waterfall Shader"
     ]
   }
 }

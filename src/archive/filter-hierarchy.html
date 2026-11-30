@@ -1,0 +1,32 @@
+<p>Often in my experience in Unity I heavily retouched the scene, when I bake lights or ambient occlusion for example, props are never “ordered” as they should be.
+So I needed to write a tool that allows me to filter items based on the components in them and then rearrange them and parents at my leisure</p>
+
+<figure><picture><source type="image/webp" srcset="/assets/archive/filter-hierarchy/to-order-720.webp 720w, /assets/archive/filter-hierarchy/to-order-1440.webp 1440w" sizes="(max-width: 800px) 100vw, 720px"><img src="/assets/archive/filter-hierarchy/to-order-1440.jpg" srcset="/assets/archive/filter-hierarchy/to-order-720.jpg 720w, /assets/archive/filter-hierarchy/to-order-1440.jpg 1440w" sizes="(max-width: 800px) 100vw, 720px" width="1440" height="810" alt="The Filter Hierarchy window in Unity, listing the components of the selected objects" decoding="async"></picture></figure>
+
+<p>In this first sequence of images, you see how when you have selected multiple objects, the tool highlights the components of which this is made
+Once you choose the criteria by which simply filter them by clicking on one of the three options, in this case, “Filter Selected” the selection is precisely filtered according to selected parameters.</p>
+
+<h2>Filter by Selection:</h2>
+
+<figure><picture><source type="image/webp" srcset="/assets/archive/filter-hierarchy/filter-by-selected-720.webp 720w, /assets/archive/filter-hierarchy/filter-by-selected-1440.webp 1440w" sizes="(max-width: 800px) 100vw, 720px"><img src="/assets/archive/filter-hierarchy/filter-by-selected-1440.jpg" srcset="/assets/archive/filter-hierarchy/filter-by-selected-720.jpg 720w, /assets/archive/filter-hierarchy/filter-by-selected-1440.jpg 1440w" sizes="(max-width: 800px) 100vw, 720px" width="1440" height="810" alt="The selection filtered to the objects with a MeshRenderer" loading="lazy" decoding="async"></picture></figure>
+
+<p>Otherwise, it is likely that on certain occasions however you want to remove objects from the selection, if they have a certain component, “Filter Exclusion” in fact detract from the selection of items that include the required components</p>
+
+<h2>FilterByExclusion:</h2>
+
+<figure><picture><source type="image/webp" srcset="/assets/archive/filter-hierarchy/filter-by-exclusion-720.webp 720w, /assets/archive/filter-hierarchy/filter-by-exclusion-1440.webp 1440w" sizes="(max-width: 800px) 100vw, 720px"><img src="/assets/archive/filter-hierarchy/filter-by-exclusion-1440.jpg" srcset="/assets/archive/filter-hierarchy/filter-by-exclusion-720.jpg 720w, /assets/archive/filter-hierarchy/filter-by-exclusion-1440.jpg 1440w" sizes="(max-width: 800px) 100vw, 720px" width="1440" height="810" alt="The selection without the objects that have the excluded components" loading="lazy" decoding="async"></picture></figure>
+
+<p>Subsequently, after filtering the selection, it can be used to have to parent him to a new group or simply to an existing object.
+As you can see by specifying the new group or the “father” to contain objects the tool will rearrange the objects in our place</p>
+
+<figure><picture><source type="image/webp" srcset="/assets/archive/filter-hierarchy/parent-to-obj.webp"><img src="/assets/archive/filter-hierarchy/parent-to-obj.jpg" width="648" height="507" alt="Main Camera and Terrain selected, with Sky Dome set as the group object" loading="lazy" decoding="async"></picture></figure>
+
+<figure><picture><source type="image/webp" srcset="/assets/archive/filter-hierarchy/parent-to-obj-2.webp"><img src="/assets/archive/filter-hierarchy/parent-to-obj-2.jpg" width="670" height="539" alt="Main Camera and Terrain moved under Sky Dome in the hierarchy" loading="lazy" decoding="async"></picture></figure>
+
+<figure><picture><source type="image/webp" srcset="/assets/archive/filter-hierarchy/parent-to-group.webp"><img src="/assets/archive/filter-hierarchy/parent-to-group.jpg" width="667" height="525" alt="Main Camera and Terrain selected, with NewGroup as the name of the new group" loading="lazy" decoding="async"></picture></figure>
+
+<figure><picture><source type="image/webp" srcset="/assets/archive/filter-hierarchy/parent-to-group-2.webp"><img src="/assets/archive/filter-hierarchy/parent-to-group-2.jpg" width="663" height="559" alt="Main Camera and Terrain moved under the new NewGroup object" loading="lazy" decoding="async"></picture></figure>
+
+<p><a href="https://vimeo.com/166687701">Video on Vimeo</a></p>
+
+<p><a href="https://vimeo.com/166687701">Filter Hierarchy</a> from <a href="https://vimeo.com/user1489637">Luca Pierabella</a> on <a href="https://vimeo.com">Vimeo</a>.</p>

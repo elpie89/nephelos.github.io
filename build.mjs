@@ -47,43 +47,71 @@ const PAGE_BY_ID = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 for (const p of PAGES) validatePagePath(p.path); // before anything is written from them
 
 /**
- * The older writing imported from the old blog: src/writing/articles.json (slug, title, date, lang, oldPath) and
- * one HTML body per article, src/writing/<slug>.html, kept as it was published. Newest first.
- * Each article is served at /writing/<slug>, and its old URL (oldPath, a folder URL like /2019/05/13/Name/) gets a
- * small redirect page.
+ * Content imported from the old site, kept as it was published: an index (JSON) and one HTML body per entry,
+ * src/<collection>/<slug>.html. Each entry is served at <base><slug>, and its old URL (oldPath, a folder URL) gets a
+ * small redirect page. Newest first.
+ *   writing: the blog articles, src/writing/articles.json (slug, title, date YYYY-MM-DD, lang, oldPath like
+ *            /2019/05/13/Name/), at /writing/<slug>
+ *   archive: the project pages of the old portfolio, src/archive/projects.json (slug, title, date YYYY-MM, oldPath like
+ *            /portfolio/2019-01-01-Name/, parent: the id of the page they belong to), at /work/archive/<slug>
  */
-export function loadArticles(file = join(SRC, "writing", "articles.json")) {
+export const COLLECTIONS = {
+  writing: {
+    index: "articles.json", base: "/writing/", date: /^\d{4}-\d{2}-\d{2}$/,
+    oldPath: /^\/\d{4}\/\d{2}\/\d{2}\/[A-Za-z0-9_-]+\/$/,
+  },
+  archive: {
+    // the old portfolio URLs are file names, one of them with spaces (served as is by GitHub Pages)
+    index: "projects.json", base: "/work/archive/", date: /^\d{4}-\d{2}$/, parent: true,
+    oldPath: /^\/portfolio\/[A-Za-z0-9][A-Za-z0-9 ._-]*\/$/,
+  },
+};
+
+export function loadCollection(name, file = join(SRC, name, COLLECTIONS[name].index)) {
+  const kind = COLLECTIONS[name];
   const list = readJson(file);
   const slugs = new Set();
   const olds = new Set();
   for (const a of list) {
-    const where = `articles.json ${JSON.stringify(a.slug)}`;
+    const where = `${kind.index} ${JSON.stringify(a.slug)}`;
     if (typeof a.slug !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.slug)) throw new Error(`${where}: bad slug`);
     if (typeof a.title !== "string" || !a.title.trim()) throw new Error(`${where}: no title`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date) || Number.isNaN(Date.parse(a.date))) throw new Error(`${where}: bad date`);
+    if (!kind.date.test(a.date) || Number.isNaN(Date.parse(a.date))) throw new Error(`${where}: bad date`);
     if (!["en", "it"].includes(a.lang)) throw new Error(`${where}: lang must be en or it`);
-    if (!/^\/\d{4}\/\d{2}\/\d{2}\/[A-Za-z0-9_-]+\/$/.test(a.oldPath)) throw new Error(`${where}: bad oldPath`);
+    if (typeof a.oldPath !== "string" || !kind.oldPath.test(a.oldPath)) throw new Error(`${where}: bad oldPath`);
+    if (kind.parent && !Object.hasOwn(PAGE_BY_ID, a.parent)) throw new Error(`${where}: parent must be a page id`);
     if (slugs.has(a.slug) || olds.has(a.oldPath)) throw new Error(`${where}: duplicate`);
     slugs.add(a.slug);
     olds.add(a.oldPath);
   }
-  return list.map((a) => ({ ...a, path: validatePagePath(`/writing/${a.slug}`) }))
+  return list.map((a) => ({ ...a, path: validatePagePath(`${kind.base}${a.slug}`) }))
     .sort((x, y) => y.date.localeCompare(x.date));
 }
+export const loadArticles = (file) => loadCollection("writing", file);
 export const ARTICLES = loadArticles();
+/** Every imported collection, with its entries. */
+export const PROJECTS = loadCollection("archive");
+export const IMPORTED = [{ name: "writing", entries: ARTICLES }, { name: "archive", entries: PROJECTS }];
+// The back link of an archived project page: the short name of its case page.
+const CASE_LABELS = { "flight-simulator": "Microsoft Flight Simulator", hololens: "HoloLens for industry" };
 // The old blog index (/writing/) now points to the Writing section of the home page.
 export const OLD_WRITING_INDEX = { from: "/writing/", to: "/#writing", title: "Writing" };
+// The old portfolio index (/portfolio/) now points to the HoloLens case page, which lists most of its projects.
+export const OLD_PORTFOLIO_INDEX = { from: "/portfolio/", to: "/work/hololens", title: CASE_LABELS.hololens };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
   "November", "December"];
-/** "2014-05-04" -> "4 May 2014" */
-export const longDate = (iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+/** "2014-05-04" -> "4 May 2014", "2019-01" -> "January 2019" */
+export const longDate = (iso) => `${iso.length > 7 ? `${+iso.slice(8, 10)} ` : ""}${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
 
-/** Meta description of an article: its first paragraph, cut at a word boundary to fit 155 characters; else the title. */
-export function articleDescription(bodyHtml, title) {
-  const first = findAll(parseHtml(bodyHtml), (n) => n.tag === "p")[0];
-  const text = first ? textOf(first).replace(/\s+/g, " ").trim() : "";
-  if (!text) return title;
+/**
+ * Meta description of an imported page: its first paragraph of at least `minChars` characters, cut at a word boundary
+ * to fit 155 characters; else `fallback` (the title by default).
+ */
+export function articleDescription(bodyHtml, title, { minChars = 1, fallback = title } = {}) {
+  const text = findAll(parseHtml(bodyHtml), (n) => n.tag === "p").map((p) => textOf(p).replace(/\s+/g, " ").trim())
+    .find((t) => t.length >= minChars) || "";
+  if (!text) return fallback;
   if (text.length <= 155) return text;
   const cut = text.slice(0, 154);
   return `${cut.slice(0, cut.lastIndexOf(" ")).trimEnd()}…`;
@@ -465,7 +493,10 @@ export function pageMarkdown(html, cfg, pagePath = "/") {
   const tree = parseHtml(html);
   const parts = [];
   for (const el of findAll(tree, (n) => n.tag === "main" || "data-md" in n.attrs)) blocksMd(el, cfg, parts);
-  return `${parts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
+  // extra blank lines are collapsed outside the code blocks only: a fenced block keeps its text as it is
+  const md = parts.join("\n\n").split(/(^```[^\n]*\n[\s\S]*?\n```$)/m)
+    .map((s, i) => (i % 2 ? s : s.replace(/\n{3,}/g, "\n\n"))).join("");
+  return `${md.trim()}\n`;
 }
 
 // ---------------------------------------------------------------- output checks
@@ -622,22 +653,31 @@ function writeSite(out, cfg) {
     const content = readFileSync(join(SRC, "pages", page.file), "utf-8").replace(/\n$/, "");
     writePage(page, `pages/${page.file}`, content);
   }
-  // The older writing: one page per article, and a redirect page at each old URL. The article bodies are checked by
-  // checkOutput like every other page (no em dash, no editorial note): the imported text has none.
+  // The imported pages (older writing, archived projects): one page each, and a redirect page at each old URL. Their
+  // bodies are checked by checkOutput like every other page (no em dash, no editorial note): the imported text has none.
   const articleTpl = readFileSync(join(SRC, "article.html"), "utf-8").replace(/\n$/, "");
-  for (const a of ARTICLES) {
-    const body = readFileSync(join(SRC, "writing", `${a.slug}.html`), "utf-8").replace(/\n$/, "");
-    const title = `${a.title} | Luca Pierabella`;
-    const page = { id: `writing-${a.slug}`, path: a.path, h1: a.title, title, description: articleDescription(body, a.title) };
-    writePage(page, `writing/${a.slug}.html`, articleTpl, {
-      ogType: "article",
-      vars: { lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US" },
-      flags: { italian: a.lang === "it" },
-      articleBody: body,
-    });
+  for (const { name, entries } of IMPORTED) {
+    for (const a of entries) {
+      const body = readFileSync(join(SRC, name, `${a.slug}.html`), "utf-8").replace(/\n$/, "");
+      const title = `${a.title} | Luca Pierabella`;
+      const archived = name === "archive";
+      const description = archived
+        ? articleDescription(body, a.title, { minChars: 60, fallback: `${a.title}: project notes from ${longDate(a.date)}, at Asobo Studio.` })
+        : articleDescription(body, a.title);
+      const page = { id: `${name}-${a.slug}`, path: a.path, h1: a.title, title, description };
+      const back = archived ? { backHref: pageUrl(a.parent), backText: CASE_LABELS[a.parent] || PAGE_BY_ID[a.parent].h1 }
+        : { backHref: "/#writing", backText: "Writing" };
+      writePage(page, `${name}/${a.slug}.html`, articleTpl, {
+        ogType: "article",
+        vars: { ...back, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US" },
+        flags: { italian: a.lang === "it", archived },
+        articleBody: body,
+      });
+    }
   }
   const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(layout)[1];
-  for (const r of [...ARTICLES.map((a) => ({ from: a.oldPath, to: a.path, title: a.title })), OLD_WRITING_INDEX]) {
+  const moved = IMPORTED.flatMap(({ entries }) => entries.map((a) => ({ from: a.oldPath, to: a.path, title: a.title })));
+  for (const r of [...moved, OLD_WRITING_INDEX, OLD_PORTFOLIO_INDEX]) {
     const dest = join(out, r.from.slice(1), "index.html");
     if (existsSync(dest)) throw new Error(`redirect ${r.from}: ${relative(out, dest)} already exists`);
     mkdirSync(dirname(dest), { recursive: true });
@@ -646,7 +686,7 @@ function writeSite(out, cfg) {
   }
   copyDir(join(SRC, "assets"), join(out, "assets"));
   writeFileSync(join(out, "llms.txt"), readFileSync(join(SRC, "llms.txt"), "utf-8"));
-  const urls = [...PAGES, ...ARTICLES].map((p) => `  <url><loc>${escHtml(cfg.siteUrl + p.path)}</loc></url>`);
+  const urls = [...PAGES, ...IMPORTED.flatMap((c) => c.entries)].map((p) => `  <url><loc>${escHtml(cfg.siteUrl + p.path)}</loc></url>`);
   writeFileSync(join(out, "sitemap.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);
   // Every crawler is welcome, AI crawlers included (training, search and answer bots): no Disallow at all.
@@ -704,7 +744,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(lines.slice(1, lines.findIndex((l) => l.startsWith("import "))).join("\n"));
     } else {
       const res = build(opts);
-      console.log(`site: ${PAGES.length} pages and ${ARTICLES.length} articles (+ markdown copies) -> ${res.out}`);
+      console.log(`site: ${PAGES.length} pages and ${ARTICLES.length} articles and ${PROJECTS.length} project pages (+ markdown copies) -> ${res.out}`);
       if (!res.cfg.bookingUrl) console.warn("site: bookingUrl is empty: \"Book a call\" opens an email instead");
       if (!res.cfg.linkedinUrl || !res.cfg.githubUrl) console.warn("site: linkedinUrl/githubUrl empty: those links and sameAs entries are omitted");
     }

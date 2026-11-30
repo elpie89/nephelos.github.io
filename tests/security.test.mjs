@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseHtml } from "../build.mjs";
-import { PAGES, ARTICLES, REDIRECTS, buildTemp, cleanup, page, findAll, headTag, redirectFile } from "./helpers.mjs";
+import { PAGES, ARTICLES, PROJECTS, REDIRECTS, buildTemp, cleanup, page, findAll, headTag, redirectFile } from "./helpers.mjs";
 
 let out;
 before(() => {
@@ -21,15 +21,15 @@ const CSP = [
   "form-action 'none'",
 ];
 
-// every built HTML page: the site pages, the imported articles and the redirect pages of the old URLs
-const ALL = [...PAGES, ...ARTICLES].map((p) => ({ url: p.url, load: () => page(out, p.url) }))
+// every built HTML page: the site pages, the imported pages and the redirect pages of the old URLs
+const ALL = [...PAGES, ...ARTICLES, ...PROJECTS].map((p) => ({ url: p.url, load: () => page(out, p.url) }))
   .concat(REDIRECTS.map((r) => ({ url: r.from, load: () => {
     const html = readFileSync(redirectFile(out, r.from), "utf-8");
     return { html, tree: parseHtml(html) };
   } })));
 
-test("the CSP checks cover the site pages, the articles and the redirect pages", () => {
-  assert.equal(ALL.length, PAGES.length + 2 * ARTICLES.length + 1);
+test("the CSP checks cover the site pages, the imported pages and the redirect pages", () => {
+  assert.equal(ALL.length, PAGES.length + ARTICLES.length + PROJECTS.length + REDIRECTS.length);
 });
 
 for (const p of ALL) {
