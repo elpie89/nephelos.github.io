@@ -47,6 +47,7 @@ const ARTICLE_HOSTS = [
 // allowed in those files only (work/archive/<slug>.html and work/archive/<slug>.md).
 const PROJECT_HOSTS = [
   "www.youtube.com", "www.holoforge.io", "www.microsoft.com", "www.flightsimulator.com", "www.asobostudio.com",
+  "vimeo.com",
 ];
 const isArticleFile = (file) => /^writing\/[a-z0-9-]+\.(html|md)$/.test(file.split("\\").join("/"));
 const isProjectFile = (file) => /^work\/archive\/[a-z0-9-]+\.(html|md)$/.test(file.split("\\").join("/"));

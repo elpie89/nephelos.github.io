@@ -55,5 +55,35 @@
     "oldPath": "/portfolio/2016-12-01-BGCEngineering/", "parent": "/work/hololens", "images": 1,
     "videos": ["https://www.youtube.com/watch?v=-WYJfbktnl8"],
     "links": []
+  },
+  {
+    "url": "/work/archive/filter-hierarchy", "title": "Filter Hierarchy", "date": "2016-01",
+    "oldPath": "/portfolio/2016-01-03-FilterHierarchy/", "parent": "/about", "images": 7,
+    "videos": ["https://vimeo.com/166687701"],
+    "links": ["https://vimeo.com/user1489637", "https://vimeo.com"]
+  },
+  {
+    "url": "/work/archive/copy-components-tool", "title": "Copy Components Tool", "date": "2016-01",
+    "oldPath": "/portfolio/2016-01-02-CopyComponents/", "parent": "/about", "images": 3,
+    "videos": ["https://vimeo.com/166687700"],
+    "links": ["https://vimeo.com/user1489637", "https://vimeo.com"]
+  },
+  {
+    "url": "/work/archive/object-duplicator", "title": "Object Duplicator", "date": "2016-01",
+    "oldPath": "/portfolio/2016-01-01-ObjDuplicator/", "parent": "/about", "images": 4,
+    "videos": [],
+    "links": []
+  },
+  {
+    "url": "/work/archive/vegetation-shader", "title": "Vegetation Shader", "date": "2015-02",
+    "oldPath": "/portfolio/2015-02-02-Vegetation/", "parent": "/about", "images": 2, "code": 1,
+    "videos": ["https://vimeo.com/118272044"],
+    "links": ["https://vimeo.com/user1489637", "https://vimeo.com"]
+  },
+  {
+    "url": "/work/archive/waterfall-shader", "title": "Waterfall Shader", "date": "2015-02",
+    "oldPath": "/portfolio/2015-02-01-Waterfall/", "parent": "/about", "images": 1, "code": 2,
+    "videos": ["https://vimeo.com/118059510"],
+    "links": ["https://vimeo.com/user1489637", "https://vimeo.com"]
   }
 ]

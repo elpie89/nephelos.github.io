@@ -1,8 +1,8 @@
 // node --test   The project pages of the old portfolio: one page per project at /work/archive/<slug>, a redirect page
 // at every old URL (/portfolio/<file name>/), the links from the case pages, and the images (WebP + fallback, sizes,
 // alt, no metadata). The text is Luca's own, imported as it was published: it is checked against its source in
-// src/archive/, not against the copy fixture of the site pages. The videos of the old pages were YouTube frames: the
-// site loads nothing remote, so each one is a plain link.
+// src/archive/, not against the copy fixture of the site pages. The videos of the old pages were YouTube and Vimeo
+// frames: the site loads nothing remote, so each one is a plain link.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -33,15 +33,18 @@ const monthYear = (iso) => `${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
 const BODY_HASHES = JSON.parse(readFileSync(new URL("./fixtures/archive-bodies.json", import.meta.url), "utf-8"));
 const body = (url) => readFileSync(join(SRC, "archive", `${slugOf(url)}.html`), "utf-8").replace(/\n$/, "");
 const externalLinks = (tree) => findAll(tree, (n) => n.tag === "a" && /^https?:/.test(n.attrs.href || ""));
+// The label of a video link, from its host
+const videoLabel = (href) => (new URL(href).hostname === "vimeo.com" ? "Video on Vimeo" : "Video on YouTube");
+const VIDEO_MD = /\[Video on YouTube\]\(https:\/\/www\.youtube\.com\/watch\?v=|\[Video on Vimeo\]\(https:\/\/vimeo\.com\/\d+\)/g;
 
-test("the nine project pages of the old portfolio, newest first, are the ones of src/archive/projects.json", () => {
-  assert.equal(PROJECTS.length, 9);
+test("the fourteen project pages of the old portfolio, newest first, are the ones of src/archive/projects.json", () => {
+  assert.equal(PROJECTS.length, 14);
   const dates = PROJECTS.map((p) => p.date);
   assert.deepEqual(dates, [...dates].sort().reverse(), "newest first");
   const pagePath = (id) => PAGES.find((p) => p.id === id).path;
   assert.deepEqual(INDEX.map((p) => ({ url: `/work/archive/${p.slug}`, title: p.title, date: p.date, lang: p.lang,
     oldPath: p.oldPath, parent: pagePath(p.parent) })),
-  PROJECTS.map(({ images, videos, links, ...p }) => ({ ...p, lang: "en" })));
+  PROJECTS.map(({ images, videos, links, code, ...p }) => ({ ...p, lang: "en" })));
 });
 
 for (const p of PROJECTS) {
@@ -110,11 +113,12 @@ for (const p of PROJECTS) {
       + "page on purpose, put its new sha256 in tests/fixtures/archive-bodies.json");
   });
 
-  test(`${p.url}: ${p.videos.length} videos, each a plain "Video on YouTube" link, and the project links`, () => {
+  test(`${p.url}: ${p.videos.length} videos, each a plain "Video on YouTube" or "Video on Vimeo" link, and the project links`, () => {
     const { tree } = page(out, p.url);
     const art = findAll(tree, (n) => classes(n).includes("art-b"))[0];
-    const videos = findAll(art, (n) => n.tag === "a" && norm(textOf(n)) === "Video on YouTube");
+    const videos = findAll(art, (n) => n.tag === "a" && /^Video on (YouTube|Vimeo)$/.test(norm(textOf(n))));
     assert.deepEqual(videos.map((a) => a.attrs.href), p.videos);
+    for (const a of videos) assert.equal(norm(textOf(a)), videoLabel(a.attrs.href), a.attrs.href);
     // every external link of the old page, in order, and no other
     assert.deepEqual(externalLinks(art).map((a) => a.attrs.href).filter((h) => !p.videos.includes(h)), p.links);
   });
@@ -134,7 +138,16 @@ for (const p of PROJECTS) {
     assert.ok(md.includes(`${monthYear(p.date)} · Original project page`));
     assert.ok(!/<\/?[a-z][^>]*>/i.test(md), "no HTML tags");
     assert.equal((md.match(/!\[/g) || []).length, p.images, "one markdown image per image");
-    assert.equal((md.match(/\[Video on YouTube\]\(https:\/\/www\.youtube\.com\/watch\?v=/g) || []).length, p.videos.length);
+    assert.equal((md.match(VIDEO_MD) || []).length, p.videos.length);
+  });
+
+  test(`${p.url}: ${p.code || 0} code blocks, kept as code in the page and fenced in the markdown copy`, () => {
+    const art = findAll(page(out, p.url).tree, (n) => classes(n).includes("art-b"))[0];
+    const pres = findAll(art, (n) => n.tag === "pre");
+    assert.equal(pres.length, p.code || 0);
+    for (const pre of pres) assert.equal(findAll(pre, (n) => n.tag === "code").length, 1, "<pre><code>");
+    const md = readFileSync(mdFile(out, p.url), "utf-8");
+    assert.equal((md.match(/^```/gm) || []).length, 2 * (p.code || 0));
   });
 }
 
@@ -179,6 +192,23 @@ test("/work/flight-simulator links its original project notes", () => {
   const a = findAll(main, (n) => n.tag === "a" && n.attrs.href === "/work/archive/microsoft-flight-simulator");
   assert.equal(a.length, 1);
   assert.equal(norm(textOf(a[0])), "Original project notes (2019)");
+});
+
+test("/about lists the five earlier Unity pages under 'Earlier Unity work', newest first", () => {
+  const { tree } = page(out, "/about");
+  const main = findAll(tree, (n) => n.tag === "main")[0];
+  const h = findAll(main, (n) => /^h[2-6]$/.test(n.tag) && norm(textOf(n)) === "Earlier Unity work");
+  assert.equal(h.length, 1);
+  const list = findAll(main, (n) => n.tag === "ul" && n.attrs["aria-labelledby"] === h[0].attrs.id);
+  assert.equal(list.length, 1, "a list labelled by the heading");
+  assert.equal(list[0].attrs.role, "list");
+  const links = findAll(list[0], (n) => n.tag === "a");
+  const mine = PROJECTS.filter((p) => p.parent === "/about");
+  assert.equal(mine.length, 5);
+  assert.deepEqual(links.map((a) => a.attrs.href), mine.map((p) => p.url));
+  assert.deepEqual(links.map((a) => norm(textOf(a))), mine.map((p) => p.title));
+  const md = readFileSync(mdFile(out, "/about"), "utf-8");
+  for (const p of mine) assert.ok(md.includes(`](${SITE}${p.url})`), `markdown links ${p.url}`);
 });
 
 test("archive images: every file of assets/archive is used, and carries no metadata (EXIF, XMP, ICC, comments)", () => {

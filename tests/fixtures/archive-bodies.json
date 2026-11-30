@@ -1,11 +1,16 @@
 {
   "bgc-engineering": "125f6494420e4c424f9e395fb0eade19a4d390ad7faa96bb6ad6b27256551ca4",
+  "copy-components-tool": "80d276c1fc8e2b14ad2f30801cfb2c584859c5040d645a1d11655cd6c644b0c1",
+  "filter-hierarchy": "0382437472f0b0dc76cffa8bce7ba2d91a98aee90b5e42dcd3e872c638d78799",
   "holocrane-simulator": "be552319596c116bd406354c98a23bae9da79edc6159f2be906813f57d1af576",
   "holotour": "d660246486818fde0bffbbf32674d58df533be39565c589f9a4738350f87feb3",
   "microsoft-flight-simulator": "33f89e7bc6e2cb56d5808e4d235072bc7a56c143b2cd9ff83c2d241fce95bed5",
   "mont-saint-michel": "1f6efce161afd3b9ff46507ca2915c472c205a49d43cd02f67f17fdc8e54e50f",
   "naval-group": "a4ca0b898237b2888b4663fce05859d454a0e7e35f8000cf3035469706ea391b",
   "nomadeec": "b74edd971e60a4107812673d4979fefead3a19273e168ab9ac5edd595f08dccc",
+  "object-duplicator": "efc844d3f3138e63d439d9097b17e8269a0a29588b6c51ad084b31fe5597b792",
   "upsa": "4643b1d5dfe84dc7917aa2eb267ed8ef5514d486feebd4aa3ec00c9bffff9c8e",
-  "vinci": "5d92fff3381a2125a3de68de315de8cf31d920cf72fab7f98d3f744a242fe9db"
+  "vegetation-shader": "5d8adf444b3d853be8791642043813d985188bbb5bd3136f71421b88a7db83ec",
+  "vinci": "5d92fff3381a2125a3de68de315de8cf31d920cf72fab7f98d3f744a242fe9db",
+  "waterfall-shader": "3a5de395e8f733d0929f3692becc009802d5896f6de5e9b896b83e416e1aeccc"
 }
