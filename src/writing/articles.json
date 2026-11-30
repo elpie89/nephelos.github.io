@@ -1,0 +1,79 @@
+[
+  {
+    "slug": "tool-development-in-3ds-max",
+    "title": "Tool Development in 3Ds Max",
+    "date": "2019-05-13",
+    "lang": "en",
+    "oldPath": "/2019/05/13/Pyhton3dsMAX/"
+  },
+  {
+    "slug": "deformed-ui",
+    "title": "DEFORMED UI",
+    "date": "2018-09-19",
+    "lang": "en",
+    "oldPath": "/2018/09/19/DeformedUI/"
+  },
+  {
+    "slug": "sdf-shader",
+    "title": "SDF Shader",
+    "date": "2017-11-16",
+    "lang": "en",
+    "oldPath": "/2017/11/16/SDF-shader/"
+  },
+  {
+    "slug": "svn-slack-integration",
+    "title": "SVN-Slack Integration",
+    "date": "2016-07-31",
+    "lang": "en",
+    "oldPath": "/2016/07/31/SVN-slack-integration/"
+  },
+  {
+    "slug": "read-the-docs",
+    "title": "Read the Docs",
+    "date": "2016-05-14",
+    "lang": "it",
+    "oldPath": "/2016/05/14/Read-the-docs/"
+  },
+  {
+    "slug": "mentalray-material-pass-support",
+    "title": "MentalRay Material Pass support",
+    "date": "2014-08-26",
+    "lang": "en",
+    "oldPath": "/2014/08/26/MR-Material-pass-support/"
+  },
+  {
+    "slug": "mentalray-satellite",
+    "title": "MentalRay Satellite network rendering!",
+    "date": "2014-05-17",
+    "lang": "it",
+    "oldPath": "/2014/05/17/MentalRay-Satellite/"
+  },
+  {
+    "slug": "autodesk-backburner",
+    "title": "Autodesk Backburner,un tool decisamente migliorabile!",
+    "date": "2014-05-04",
+    "lang": "it",
+    "oldPath": "/2014/05/04/Autodesk-Backburner/"
+  },
+  {
+    "slug": "anatomic-study-teschio",
+    "title": "Anatomic study...Teschio!",
+    "date": "2013-09-03",
+    "lang": "it",
+    "oldPath": "/2013/09/03/Anatomic-study_02/"
+  },
+  {
+    "slug": "anatomic-study-torso",
+    "title": "Anatomic study...Torso!",
+    "date": "2013-08-31",
+    "lang": "it",
+    "oldPath": "/2013/08/31/Anatomic-study/"
+  },
+  {
+    "slug": "non-sono-asociale",
+    "title": "Non sono asociale, è solo che non sono user-friendly!",
+    "date": "2013-08-29",
+    "lang": "it",
+    "oldPath": "/2013/08/29/Non-sono-asociale/"
+  }
+]

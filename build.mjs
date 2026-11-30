@@ -28,7 +28,8 @@ const MARKER = ".site-build";
 export const EM_DASH_RE = /\u2014|&mdash;|&#0*8212(?![0-9])|&#x0*2014(?![0-9a-f])/i;
 // An editorial note left in the copy: a bracket that opens with an all-caps marker ("[TODO ...", "[NOTE: ..."),
 // or the warning sign.
-export const EDITORIAL_NOTE_RE = /\[[A-Z]{2,}[\s,:]|\u26a0/;
+// A markdown link whose text starts with an acronym ("[ADN forum](https://...)", in an article) is not a note.
+export const EDITORIAL_NOTE_RE = /\[[A-Z]{2,}[\s,:](?![^\]\n]*\]\()|\u26a0/;
 // Text files of the output: checked for the em dash and the editorial notes.
 export const TEXT_EXT = new Set([".html", ".md", ".txt", ".xml", ".css", ".svg", ".js", ".json", ".webmanifest"]);
 export const DEVLOG_URL = "https://hectiqgames.substack.com/";
@@ -40,6 +41,49 @@ export const escHtml = (s) =>
 export const PAGES = readJson(join(SRC, "pages.json"));
 const PAGE_BY_ID = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 for (const p of PAGES) validatePagePath(p.path); // before anything is written from them
+
+/**
+ * The older writing imported from the old blog: src/writing/articles.json (slug, title, date, lang, oldPath) and
+ * one HTML body per article, src/writing/<slug>.html, kept as it was published. Newest first.
+ * Each article is served at /writing/<slug>, and its old URL (oldPath, a folder URL like /2019/05/13/Name/) gets a
+ * small redirect page.
+ */
+export function loadArticles(file = join(SRC, "writing", "articles.json")) {
+  const list = readJson(file);
+  const slugs = new Set();
+  const olds = new Set();
+  for (const a of list) {
+    const where = `articles.json ${JSON.stringify(a.slug)}`;
+    if (typeof a.slug !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.slug)) throw new Error(`${where}: bad slug`);
+    if (typeof a.title !== "string" || !a.title.trim()) throw new Error(`${where}: no title`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date) || Number.isNaN(Date.parse(a.date))) throw new Error(`${where}: bad date`);
+    if (!["en", "it"].includes(a.lang)) throw new Error(`${where}: lang must be en or it`);
+    if (!/^\/\d{4}\/\d{2}\/\d{2}\/[A-Za-z0-9_-]+\/$/.test(a.oldPath)) throw new Error(`${where}: bad oldPath`);
+    if (slugs.has(a.slug) || olds.has(a.oldPath)) throw new Error(`${where}: duplicate`);
+    slugs.add(a.slug);
+    olds.add(a.oldPath);
+  }
+  return list.map((a) => ({ ...a, path: validatePagePath(`/writing/${a.slug}`) }))
+    .sort((x, y) => y.date.localeCompare(x.date));
+}
+export const ARTICLES = loadArticles();
+// The old blog index (/writing/) now points to the Writing section of the home page.
+export const OLD_WRITING_INDEX = { from: "/writing/", to: "/#writing", title: "Writing" };
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+  "November", "December"];
+/** "2014-05-04" -> "4 May 2014" */
+export const longDate = (iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+
+/** Meta description of an article: its first paragraph, cut at a word boundary to fit 155 characters; else the title. */
+export function articleDescription(bodyHtml, title) {
+  const first = findAll(parseHtml(bodyHtml), (n) => n.tag === "p")[0];
+  const text = first ? textOf(first).replace(/\s+/g, " ").trim() : "";
+  if (!text) return title;
+  if (text.length <= 155) return text;
+  const cut = text.slice(0, 154);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).trimEnd()}…`;
+}
 
 // ---------------------------------------------------------------- config
 
@@ -233,7 +277,7 @@ function jsonLdTags(page, cfg) {
 const VOID = new Set(["br", "img", "meta", "link", "hr", "input", "source", "wbr", "path", "circle", "rect"]);
 const BLOCK = new Set([
   "main", "section", "article", "aside", "header", "footer", "div", "nav", "figure", "p", "ul", "ol", "li",
-  "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "dl", "dt", "dd",
+  "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "dl", "dt", "dd", "pre", "table",
 ]);
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
@@ -340,6 +384,16 @@ function inlineMd(node, cfg) {
     case "em":
     case "i":
       return inner.trim() ? `*${inner.trim()}*` : inner;
+    case "code": {
+      // inline code, as written: no escaping inside the backticks
+      const t = textOf(node).replace(/\s+/g, " ");
+      const tick = t.includes("`") ? "``" : "`";
+      return t ? `${tick}${t}${tick}` : "";
+    }
+    case "img": {
+      const src = absUrl(node.attrs.src || "", cfg);
+      return src ? `![${mdEscape(node.attrs.alt || "")}](${mdUrl(src)})` : "";
+    }
     case "a": {
       const href = absUrl(node.attrs.href || "", cfg);
       const t = unbold(inner).replace(/\s+/g, " ").trim();
@@ -380,6 +434,17 @@ function blocksMd(node, cfg, out) {
     } else if (c.tag === "p" || c.tag === "dt" || c.tag === "dd") {
       run.push(...c.children);
       flush();
+    } else if (c.tag === "pre") {
+      // a code block, fenced, its text untouched (entities decoded)
+      const code = findAll(c, (n) => n.tag === "code")[0];
+      const lang = /(?:^|\s)language-([\w+-]+)/.exec((code && code.attrs.class) || "");
+      out.push(`\`\`\`${lang ? lang[1] : ""}\n${textOf(c).replace(/^\n+|\s+$/g, "")}\n\`\`\``);
+    } else if (c.tag === "table") {
+      const rows = findAll(c, (n) => n.tag === "tr").map((tr) => tr.children
+        .filter((td) => typeof td !== "string" && (td.tag === "td" || td.tag === "th"))
+        .map((td) => td.children.map((x) => inlineMd(x, cfg)).join("").replace(/\s+/g, " ").trim().replace(/\|/g, "\\|")));
+      const line = (cells) => `|${cells.map((x) => (x ? ` ${x} ` : " ")).join("|")}|`;
+      if (rows.length) out.push([line(rows[0]), line(rows[0].map(() => "---")), ...rows.slice(1).map(line)].join("\n"));
     } else if (c.tag === "blockquote") {
       const parts = [];
       blocksMd(c, cfg, parts);
@@ -464,6 +529,39 @@ function brandHtml(page) {
     : "<span><b>Luca Pierabella</b></span>";
 }
 
+/** The "Older writing" list of the home page: every article, newest first, with its date. */
+function olderWritingHtml() {
+  const items = ARTICLES.map((a) => `<li><a href="${a.path}"><time datetime="${a.date}">${longDate(a.date)}</time> `
+    + `<span lang="${a.lang}">${escHtml(a.title)}</span>${a.lang === "it" ? " <small>(in Italian)</small>" : ""}</a></li>`);
+  return `<h3 class="ow-h" id="older-writing-h">Older writing</h3>\n<ol class="ow" aria-labelledby="older-writing-h">\n${items.join("\n")}\n</ol>`;
+}
+
+/**
+ * The page left at an old URL: an immediate refresh to the new page, its canonical URL, a visible link, and noindex.
+ * GitHub Pages cannot answer with a 301, so this is the closest thing.
+ */
+function redirectHtml(r, cfg, csp) {
+  const to = escHtml(r.to);
+  const canonical = escHtml(cfg.siteUrl + r.to);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${to}">
+<title>${escHtml(r.title)} | Luca Pierabella</title>
+<link rel="canonical" href="${canonical}">
+</head>
+<body>
+<p>This page has moved to <a href="${to}">${canonical}</a>.</p>
+</body>
+</html>
+`;
+}
+
 function writeSite(out, cfg) {
   const layout = readFileSync(join(SRC, "layout.html"), "utf-8");
   const written = [];
@@ -472,11 +570,15 @@ function writeSite(out, cfg) {
     linkedin: Boolean(cfg.linkedinUrl),
     github: Boolean(cfg.githubUrl),
   };
-  for (const page of PAGES) {
-    const where = `pages/${page.file}`;
+  const olderWriting = olderWritingHtml();
+  /** Renders one page (a page of pages.json or an article) into the layout; writes it and its markdown copy. */
+  const writePage = (page, where, content, extra = { vars: {}, flags: {}, ogType: "website" }) => {
     const canonical = cfg.siteUrl + page.path;
     const og = shareImage(page, cfg);
     const vars = {
+      ...extra.vars,
+      ogType: extra.ogType,
+      olderWriting,
       h1: escHtml(page.h1),
       title: escHtml(page.title),
       description: escHtml(page.description),
@@ -495,11 +597,14 @@ function writeSite(out, cfg) {
       brand: brandHtml(page),
       jsonld: jsonLdTags(page, cfg),
     };
-    const pageFlags = { ...flags, ogImage: Boolean(og.url), ogImageSize: Boolean(og.width), ogImageAlt: Boolean(og.alt) };
+    const pageFlags = {
+      ...flags, ...extra.flags, ogImage: Boolean(og.url), ogImageSize: Boolean(og.width), ogImageAlt: Boolean(og.alt),
+    };
     const ctx = { page, where, flags: pageFlags, vars };
-    const content = readFileSync(join(SRC, "pages", page.file), "utf-8").replace(/\n$/, "");
     vars.body = render(content, ctx);
-    const html = render(layout, ctx);
+    let html = render(layout, ctx);
+    // An article body is inserted as is, after the templates ran: its text is never read as a placeholder.
+    if (extra.articleBody !== undefined) html = html.replace("<!--article-body-->", () => extra.articleBody);
     const dest = join(out, htmlFile(page.path));
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, html);
@@ -507,10 +612,36 @@ function writeSite(out, cfg) {
     mkdirSync(dirname(md), { recursive: true });
     writeFileSync(md, pageMarkdown(html, cfg, page.path));
     written.push(relative(out, dest), relative(out, md));
+  };
+  for (const page of PAGES) {
+    const content = readFileSync(join(SRC, "pages", page.file), "utf-8").replace(/\n$/, "");
+    writePage(page, `pages/${page.file}`, content);
+  }
+  // The older writing: one page per article, and a redirect page at each old URL. The article bodies are checked by
+  // checkOutput like every other page (no em dash, no editorial note): the imported text has none.
+  const articleTpl = readFileSync(join(SRC, "article.html"), "utf-8").replace(/\n$/, "");
+  for (const a of ARTICLES) {
+    const body = readFileSync(join(SRC, "writing", `${a.slug}.html`), "utf-8").replace(/\n$/, "");
+    const title = `${a.title} | Luca Pierabella`;
+    const page = { id: `writing-${a.slug}`, path: a.path, h1: a.title, title, description: articleDescription(body, a.title) };
+    writePage(page, `writing/${a.slug}.html`, articleTpl, {
+      ogType: "article",
+      vars: { lang: a.lang, date: a.date, dateText: longDate(a.date) },
+      flags: { italian: a.lang === "it" },
+      articleBody: body,
+    });
+  }
+  const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(layout)[1];
+  for (const r of [...ARTICLES.map((a) => ({ from: a.oldPath, to: a.path, title: a.title })), OLD_WRITING_INDEX]) {
+    const dest = join(out, r.from.slice(1), "index.html");
+    if (existsSync(dest)) throw new Error(`redirect ${r.from}: ${relative(out, dest)} already exists`);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, redirectHtml(r, cfg, csp));
+    written.push(relative(out, dest));
   }
   copyDir(join(SRC, "assets"), join(out, "assets"));
   writeFileSync(join(out, "llms.txt"), readFileSync(join(SRC, "llms.txt"), "utf-8"));
-  const urls = PAGES.map((p) => `  <url><loc>${escHtml(cfg.siteUrl + p.path)}</loc></url>`);
+  const urls = [...PAGES, ...ARTICLES].map((p) => `  <url><loc>${escHtml(cfg.siteUrl + p.path)}</loc></url>`);
   writeFileSync(join(out, "sitemap.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);
   // Every crawler is welcome, AI crawlers included (training, search and answer bots): no Disallow at all.
@@ -568,7 +699,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(lines.slice(1, lines.findIndex((l) => l.startsWith("import "))).join("\n"));
     } else {
       const res = build(opts);
-      console.log(`site: ${PAGES.length} pages (+ markdown copies) -> ${res.out}`);
+      console.log(`site: ${PAGES.length} pages and ${ARTICLES.length} articles (+ markdown copies) -> ${res.out}`);
       if (!res.cfg.bookingUrl) console.warn("site: bookingUrl is empty: \"Book a call\" opens an email instead");
       if (!res.cfg.linkedinUrl || !res.cfg.githubUrl) console.warn("site: linkedinUrl/githubUrl empty: those links and sameAs entries are omitted");
     }

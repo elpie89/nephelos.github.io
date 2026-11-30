@@ -1,0 +1,206 @@
+<p>In the last month I moved into a new position in my company, I decided to be more focused on tool development for 3DS Max. I’m still a Technical Artist but fortunately, this role is very large and give me the possibility to change when I’m a little bit bored, or I think it is time to improve my skill in some area
+I really think that to learn something I need to get out of my comfort zone.
+That’s why I grabbed 3DS Max (leaving my beloved Maya) and I decided to build my tools completely in Python</p>
+
+<p>So let’s keep it clear, 3DS Max has a really nonmature python SDK, the fastest way to write tools in Max for years has been MaxScript(and almost certainly, it is still the same today)
+But there is a difference between a fast job and a proper job
+I mean with maxscript, from what I see you can do everything, but the point is..how?
+Is it correct to call pieces of code in maxscript, randomly call batch script, or inject .Net code to achieve something?
+Can you make unit test development, or create a sort of SDK to avoid to reinvent the wheel every time you make a tool?
+I don’t think so. I studied a bit of maxscript before to take my decision to switch to python.
+To be honest, in a professional environment everyone should be able to prototype quickly and mess around with some maxscript cycle
+But the moment you start to do some complex tool, trying to write a complex UI, accessing library and processes outside 3dsMax,
+it is clear that maxscript is not enough, and also I do not like to learn useless languages.</p>
+
+<p>So I choose python and let’s say if we can really use it in all his power in 3DSMax</p>
+
+<p>Disclaimer:
+Every language has is pro and cons but until Autodesk will continue to write documentation like a chimp, do not stress if you fill frustrated 
+if you spend one hour looking for a function, it’s simply Autodesk</p>
+
+<p>Let’s analyze some pro and cons</p>
+
+<p>I added a personal evaluation to the documentation based on a range from 0 to 5</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th class="c">Documentation</th>
+      <th class="c">SDK</th>
+      <th class="c">UI</th>
+      <th class="c">language type</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>c++</td>
+      <td class="c">2</td>
+      <td class="c">yes</td>
+      <td class="c">yes(qt)</td>
+      <td class="c">compiled</td>
+    </tr>
+    <tr>
+      <td>.NET</td>
+      <td class="c">0</td>
+      <td class="c">yes</td>
+      <td class="c">yes(WPF,WinForm)</td>
+      <td class="c">compiled</td>
+    </tr>
+    <tr>
+      <td>Python</td>
+      <td class="c">1</td>
+      <td class="c">yes</td>
+      <td class="c">yes(PyQt/PySide)</td>
+      <td class="c">interpreted</td>
+    </tr>
+    <tr>
+      <td>MaxScript</td>
+      <td class="c">4</td>
+      <td class="c">no</td>
+      <td class="c">yes</td>
+      <td class="c">interpreted</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>C++ is the most powerful, not so bad documented (we can expect more from Autodesk) but unfortunately, you have to re-run max every time you recompile.
+In other recently I’ve seen a Python talk called “How to write fast Python code”.
+Someone notified to the man who exposed the talk the actually just writing the python code in c, was already a way to write fast Python code.
+That is why the talk has been renamed  “How to write fast python code, and do not hate your job”…I think this is already a clear point.
+So, no thanks, at least if I have to do something memory-linked</p>
+
+<p>.NET is so bad documented that I think is an Autodesk joke,but at least you have access to everything with good completion.And this make the difference.
+I’m contributing to development of BabylonJS specifically on the 3DSMax Exporter, and it is not so bad as development environment. Especially if you managed to add some pre/post build event to give you the possibility to fast build and deploy on Max</p>
+
+<p>Python can use both Max lib, at the same time if you want (max plus and pymxs), thanks to the fact that is interpreted we have a fast pipeline.
+And switching between MaxPlus documentation, maxscript documentation(in case you use pymxs) and PySide(really well documented), you can find mostly everything.
+NOTE: MaxPlus will be discontinued in the future versions of Max
+For the rest, thanks god for Google,
+<a href="https://forums.autodesk.com/t5/3ds-max-programming/bd-p/area-b35?profile.language=en">ADN forum</a>, and <a href="http://tech-artists.org/">techartist.org</a></p>
+
+<p>Lets see how to configure everything to write python code.</p>
+
+<h2 id="editor">Editor</h2>
+
+<p>I came from year of development in .NET and thought could be easy to do everything with VSCode or Visual Studio.
+It ended up that if you want to have less headache possible just use PyCharm.
+For me is the best Python Ide in the world
+Because of the nature of the project I’m working on now , I configured PyCharm to point to user/documents/3dsmax/script folder
+There I have all my samples, tools not linked to any projects , simple idea, and symlink to my current production projects</p>
+
+<p>open the prompt in max installation folder as administrator and create a symlink</p>
+
+<pre><code class="language-batch">mklink python.exe 3dsmaxpy.exe
+</code></pre>
+
+<p>This because PyCharm accept only interpreter called python.exe
+now PyCharm will index the resources of the new interpreter and normally library like MaxPlus will not be marked as error</p>
+
+<p>Open PyCharm settings and add a System interpreter passing the [3dsmaxfolder]/python.exe as interpreter</p>
+
+<figure><picture><source type="image/webp" srcset="/assets/writing/tool-development-in-3ds-max/interpreter.webp"><img src="/assets/writing/tool-development-in-3ds-max/interpreter.png" width="1001" height="730" alt="Interpreter Type" decoding="async"></picture></figure>
+
+<p>Wait for PyCharm sync everything</p>
+
+<p>If you want to install the suggested “Config Tool” do it and then remove except for pip and setup tools</p>
+
+<figure><picture><source type="image/webp" srcset="/assets/writing/tool-development-in-3ds-max/interpreter-config.webp"><img src="/assets/writing/tool-development-in-3ds-max/interpreter-config.png" width="1058" height="733" alt="Interpreter Configuration" loading="lazy" decoding="async"></picture></figure>
+
+<p>Add a project configuration passing a python remote debugger</p>
+
+<figure><picture><source type="image/webp" srcset="/assets/writing/tool-development-in-3ds-max/debugger-configuration.webp"><img src="/assets/writing/tool-development-in-3ds-max/debugger-configuration.png" width="1120" height="726" alt="Debugger" loading="lazy" decoding="async"></picture></figure>
+
+<p>Remember to pass the port 7720</p>
+
+<p>now we can create a test.py in script folder and add something like this</p>
+
+<pre><code class="language-python">import MaxPlus as mp
+node = mp.Core.GetRootNode()
+print "hello World: " + str(node)
+</code></pre>
+
+<p>if everything went ok call this from max listener:
+<code>python.ExecuteFile @"[project_path]\scripts\Test.py"</code>
+we should have something like this.</p>
+
+<pre><code class="language-maxscript">hello World: INode: Scene Root, &lt;000001C7A4AD2EB0&gt;
+#success
+</code></pre>
+
+<h2 id="debug">Debug</h2>
+
+<p>Now the tricky part, we need to install PyCharm Professional to do this</p>
+
+<p>copy</p>
+
+<pre><code class="language-batch">%localappdata%\JetBrains\Toolbox\apps\PyCharm-P\ch-0\191.6605.12\debug-eggs\pydevd-pycharm.egg
+</code></pre>
+
+<p>to</p>
+
+<pre><code class="language-batch">C:\Program Files\Autodesk\3ds Max 2019\python\pydevd-pycharm.egg
+</code></pre>
+
+<p>Adding this line on top of your script you should be able to debug</p>
+
+<pre><code class="language-python">
+import sys
+import os
+
+localappdata_path=os.environ.get('LOCALAPPDATA')
+# WARNING!: this path could not corrsipond on your pc
+pydev_path = os.path.join(localappdata_path,"JetBrains/Toolbox/apps/PyCharm-P/ch-0/191.6605.12/helpers/pydev")
+if not pydev_path in sys.path:
+    sys.path.append(pydev_path)
+
+import pydevd_pycharm
+pydevd_pycharm.settrace('localhost', port=7720, suspend=False)
+
+import MaxPlus as mp
+node = mp.Core.GetRootNode()
+print "hello World: " + str(node)
+
+</code></pre>
+
+<p>Voila , now adding a breakpoint and calling again</p>
+
+<p><code>python.ExecuteFile @"[project_path]\scripts\Test.py"</code></p>
+
+<p>will hit the breakpoint</p>
+
+<p>now is time to configure PyCharm to automate this, avoiding to call the script from max listener</p>
+
+<p>download the last release of MXSPyCom.zip
+and copy the MXSPyCom.exe into “C:\Program Files\Autodesk”
+and the initialize_COM_server.ms in %localappdata%\Autodesk\3dsMax\2019 - 64bit\ENU\scripts\startup</p>
+
+<p>now create a an external tool in PyCharm as described <a href="https://github.com/techartorg/MXSPyCOM/wiki/PyCharm">here</a></p>
+
+<figure><picture><source type="image/webp" srcset="/assets/writing/tool-development-in-3ds-max/externaltool.webp"><img src="/assets/writing/tool-development-in-3ds-max/externaltool.png" width="786" height="615" alt="External tool" loading="lazy" decoding="async"></picture></figure>
+
+<p>and probably you would like to assign a keymap shortcut to this command
+in settings-&gt;keymap
+I use ctrl+alt+shift+e to execute the current script
+And ctrl+e to run the __init__.py of a custom package when I’m working on a new tool</p>
+
+<h2 id="designer">Designer</h2>
+
+<p>The second advantage is that you can use a really good designer tool to create the interface of your tools.
+install qt5 and Qt designer
+I have an installation of Maya that come with the Qt designer already installed and I will you this one</p>
+
+<p>As before let’s create an external tool to open *.ui file with the Qt designer</p>
+
+<figure><picture><source type="image/webp" srcset="/assets/writing/tool-development-in-3ds-max/qtdesigner.webp"><img src="/assets/writing/tool-development-in-3ds-max/qtdesigner.png" width="782" height="644" alt="Qt Designer" loading="lazy" decoding="async"></picture></figure>
+
+<p>You can now build your ui and preview with ctrl+R</p>
+
+<figure><picture><source type="image/webp" srcset="/assets/writing/tool-development-in-3ds-max/qtdesignerinapp.webp"><img src="/assets/writing/tool-development-in-3ds-max/qtdesignerinapp.png" width="1440" height="759" alt="Qt Designer" loading="lazy" decoding="async"></picture></figure>
+
+<p>For more information on how to use ui and  python read Autodesk <a href="https://help.autodesk.com/view/3DSMAX/2019/ENU/?guid=__py_ref_demo_py_side_loader_8py_example_html">doc</a></p>
+
+<h2 id="maxscript-support">MaxScript support</h2>
+<p>We can also use <a href="https://cgreminders.tumblr.com/post/108045289945/maxscript-highlighter-for-pycharm">PyCharm to run maxscript</a> but of course we cannot have the debugger</p>
+
+<p>I will write in my next posts some in formation on how to build an SDK and how to keep everything consistent using Test Driven development</p>

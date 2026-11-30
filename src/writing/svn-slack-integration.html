@@ -1,0 +1,55 @@
+<figure><picture><source type="image/webp" srcset="/assets/writing/svn-slack-integration/slack-subversion.webp"><img src="/assets/writing/svn-slack-integration/slack-subversion.jpg" width="597" height="295" alt="SVN-Slack" decoding="async"></picture></figure>
+
+<p>Today I wanna speak about the integration of SVN in Slack.
+Slack is a really powerful tool and Subversion as well.
+But in those developer days, everything should be connected and customizable.
+So what happens if I wont to notify everyone who is involved in my project on how I’m working on it?
+Using just Slack I have to notify manually everyone of the states of my work in a particular slack channel or a private conversation.
+So, fortunately, there is a way to integrate Subversion with slack and to send all the commit log directly in a channel of Slack.
+The reason why I write an article is that is not so simple to integrate this features as you could imagine.
+A lot of app in slack need just to be installed, this is not the case
+With subversion, we have to do some extra work in the machine who contains the repo.</p>
+
+<p>Let’s see how to configure everything.</p>
+
+<h2>Install Subversion app into Slack</h2>
+<figure><picture><source type="image/webp" srcset="/assets/writing/svn-slack-integration/slack-app-integration.webp"><img src="/assets/writing/svn-slack-integration/slack-app-integration.jpg" width="354" height="626" alt="SVN-Slack" loading="lazy" decoding="async"></picture></figure>
+
+<h2>Add a configuration for a single channel of Slack</h2>
+<figure><picture><source type="image/webp" srcset="/assets/writing/svn-slack-integration/add-channell-720.webp 720w, /assets/writing/svn-slack-integration/add-channell-1058.webp 1058w" sizes="(max-width: 800px) 100vw, 720px"><img src="/assets/writing/svn-slack-integration/add-channell-1058.jpg" srcset="/assets/writing/svn-slack-integration/add-channell-720.jpg 720w, /assets/writing/svn-slack-integration/add-channell-1058.jpg 1058w" sizes="(max-width: 800px) 100vw, 720px" width="1058" height="270" alt="Add channel" loading="lazy" decoding="async"></picture></figure>
+
+<h2>Keep note of the token</h2>
+<figure><picture><source type="image/webp" srcset="/assets/writing/svn-slack-integration/token-720.webp 720w, /assets/writing/svn-slack-integration/token-995.webp 995w" sizes="(max-width: 800px) 100vw, 720px"><img src="/assets/writing/svn-slack-integration/token-995.jpg" srcset="/assets/writing/svn-slack-integration/token-720.jpg 720w, /assets/writing/svn-slack-integration/token-995.jpg 995w" sizes="(max-width: 800px) 100vw, 720px" width="995" height="734" alt="Token" loading="lazy" decoding="async"></picture></figure>
+
+<h2>Backend work</h2>
+
+<p>Now we have to enter in the folder “hook” inside the main repository
+In my case I installed my svnserver in a Qnap NAS that’s why I have this strange path
+/share/MD0_DATA/SVNrepo/SlackIntegrationSample/hooks/</p>
+
+<p>and copy this two file available here</p>
+
+<p>post-commit
+slack-posthook.py</p>
+
+<p>-EDIT post-commit
+The first one is a simple bash file that is called when a commit is ended
+and we have to simply provide this two info
+The repo location on our server
+REPOS=”/share/MD0_DATA/UnityRepo/VisitCommodityProject/”
+and the absolute path to the other file “slack-posthook.py”</p>
+
+<p>/share/MD0_DATA/UnityRepo/ProjectName/hooks/slack-posthook.py "$REPOS" "$REV" &gt;&gt; $LOG 2&gt;&amp;1 || exit 1</p>
+
+<p>EDIT slack-posthook.py
+Here we have to edit this 3 line</p>
+
+<p>TOKEN = ‘token’ # token like cg3MI88ufdGWwT5RbojoLJCV
+DOMAIN = ‘example.slack.com’ # for example companyname.slack.com
+REPO_BASE_URL = ‘svn://example.myqnapcloud.com/share/MD0_DATA/UnityRepo/ProjectName’ # for example http://svn.companyname.com/</p>
+
+<p>And eventually,if you server can not see this comand, we have to give the path of the svnlook command</p>
+
+<p>LOOK=’svnlook’</p>
+
+<h2>That’s it, should work</h2>
