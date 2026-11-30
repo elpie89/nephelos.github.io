@@ -125,7 +125,8 @@ for (const p of PROJECTS) {
   });
 
   test(`${p.url}: ${p.images} images, local, with width, height, alt and a WebP source`, () => {
-    const art = findAll(page(out, p.url).tree, (n) => n.tag === "article")[0];
+    // the images of the imported body; the cover above it is checked in figures.test.mjs
+    const art = findAll(page(out, p.url).tree, (n) => classes(n).includes("art-b"))[0];
     checkImages(out, art, { count: p.images, dir: "archive", where: p.url });
   });
 
@@ -138,7 +139,8 @@ for (const p of PROJECTS) {
     assert.ok(md.startsWith(`# ${p.title}\n\n`), md.slice(0, 80));
     assert.ok(md.includes(`${monthYear(p.date)} · Original project page`));
     assert.ok(!/<\/?[a-z][^>]*>/i.test(md), "no HTML tags");
-    assert.equal((md.match(/!\[/g) || []).length, p.images, "one markdown image per image");
+    const cover = /<figure class="[^"]*\barc-c\b/.test(page(out, p.url).html) ? 1 : 0;
+    assert.equal((md.match(/!\[/g) || []).length, p.images + cover, "one markdown image per image, and the cover");
     assert.equal((md.match(VIDEO_MD) || []).length, p.videos.length);
   });
 

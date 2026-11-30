@@ -4,5 +4,235 @@
     "alt": "Luca Pierabella in a camel coat and flat cap, against a sandstone wall",
     "credit": "Photo: Angelo González",
     "sizes": "(max-width: 760px) 260px, 320px"
+  },
+  "msfs-hero": {
+    "src": "/assets/img/flight-simulator/msfs-hero",
+    "alt": "Microsoft Flight Simulator: aircraft over landscapes from around the world",
+    "caption": "Microsoft Flight Simulator (2020).",
+    "credit": "Image: Microsoft / Asobo Studio",
+    "sizes": "(max-width: 760px) 100vw, 1200px"
+  },
+  "msfs-glider-thumb": {
+    "src": "/assets/img/flight-simulator/msfs-glider-thumb",
+    "full": "/assets/img/flight-simulator/msfs-glider-full.jpg",
+    "alt": "Microsoft Flight Simulator: a glider over Alpine meadows",
+    "credit": "Image: Microsoft / Asobo Studio",
+    "sizes": "(max-width: 760px) 56px, (max-width: 1040px) 45vw, 300px"
+  },
+  "msfs-glider": {
+    "src": "/assets/img/flight-simulator/msfs-glider",
+    "alt": "Microsoft Flight Simulator: a glider over Alpine meadows",
+    "credit": "Image: Microsoft / Asobo Studio",
+    "sizes": "(max-width: 760px) 100vw, 400px"
+  },
+  "msfs-monument-valley-band": {
+    "src": "/assets/img/flight-simulator/msfs-monument-valley-band",
+    "full": "/assets/img/flight-simulator/msfs-monument-valley-full.jpg",
+    "alt": "Microsoft Flight Simulator: a small plane over Monument Valley at sunset",
+    "credit": "Image: Microsoft / Asobo Studio",
+    "sizes": "(max-width: 760px) 100vw, 560px"
+  },
+  "msfs-monument-valley": {
+    "src": "/assets/img/flight-simulator/msfs-monument-valley",
+    "alt": "Microsoft Flight Simulator: a small plane over Monument Valley at sunset",
+    "credit": "Image: Microsoft / Asobo Studio",
+    "sizes": "(max-width: 760px) 100vw, 400px"
+  },
+  "msfs-cockpit": {
+    "src": "/assets/img/flight-simulator/msfs-cockpit",
+    "alt": "Microsoft Flight Simulator: an airliner cockpit above the clouds",
+    "credit": "Image: Microsoft / Asobo Studio",
+    "sizes": "(max-width: 760px) 100vw, 400px"
+  },
+  "flight-simulator-gltf-pipeline": {
+    "src": "/assets/img/flight-simulator/flight-simulator-gltf-pipeline.svg",
+    "phone": "/assets/img/flight-simulator/flight-simulator-gltf-pipeline-360.svg",
+    "alt": "Schematic: 3ds Max scenes with containers and XRef go through the open source BabylonJS exporter to glTF with extensions, then into the Flight Simulator engine and SDK; MaxToolUpdater keeps every artist's exporter up to date",
+    "caption": "3ds Max to glTF to the engine and the SDK. Schematic.",
+    "own": true
+  },
+  "painted-kingdoms-hero": {
+    "src": "/assets/img/hectiq/painted-kingdoms-hero",
+    "alt": "Painted Kingdoms: a papercraft castle defended with paint against fire",
+    "caption": "Painted Kingdoms, a painterly tower defense, in development.",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 1200px"
+  },
+  "los-pingheros-hero": {
+    "src": "/assets/img/hectiq/los-pingheros-hero",
+    "alt": "Los Pingheros: cartoon penguin characters fighting with snowballs in a Mexican town",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 1200px"
+  },
+  "painted-kingdoms-7-thumb": {
+    "src": "/assets/img/hectiq/painted-kingdoms-7-thumb",
+    "full": "/assets/img/hectiq/painted-kingdoms-7-full.jpg",
+    "alt": "Painted Kingdoms: a giant paint flower blooms on an island surrounded by water",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 56px, (max-width: 1040px) 45vw, 300px"
+  },
+  "painted-kingdoms-3": {
+    "src": "/assets/img/hectiq/painted-kingdoms-3",
+    "alt": "Painted Kingdoms: a ring of water protects a paper fort from the fire",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "painted-kingdoms-5": {
+    "src": "/assets/img/hectiq/painted-kingdoms-5",
+    "alt": "Painted Kingdoms: a line of fire crosses an orange canyon",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "painted-kingdoms-6": {
+    "src": "/assets/img/hectiq/painted-kingdoms-6",
+    "alt": "Painted Kingdoms: a burning forest closes in on a paper village",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "painted-kingdoms-7": {
+    "src": "/assets/img/hectiq/painted-kingdoms-7",
+    "alt": "Painted Kingdoms: a giant paint flower blooms on an island surrounded by water",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "los-pingheros-1": {
+    "src": "/assets/img/hectiq/los-pingheros-1",
+    "alt": "Los Pingheros: penguins fight on an icy arena surrounded by water",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "los-pingheros-3": {
+    "src": "/assets/img/hectiq/los-pingheros-3",
+    "alt": "Los Pingheros: a penguin fires a laser across an arena of lava",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "los-pingheros-10": {
+    "src": "/assets/img/hectiq/los-pingheros-10",
+    "alt": "Los Pingheros: penguins on floating tiles in a dark underwater arena",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "los-pingheros-14": {
+    "src": "/assets/img/hectiq/los-pingheros-14",
+    "alt": "Los Pingheros: a colorful carnival arena in a snowy Mexican town",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "mont-saint-michel-final-band": {
+    "src": "/assets/img/hololens/mont-saint-michel-final-band",
+    "full": "/assets/img/hololens/mont-saint-michel-final-full.jpg",
+    "alt": "Le Mont Saint Michel: the optimized 3D model of the island on black, ready for HoloLens",
+    "caption": "Le Mont Saint Michel, optimized for HoloLens. My capture, 2018.",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 560px"
+  },
+  "mont-saint-michel-final": {
+    "src": "/assets/img/hololens/mont-saint-michel-final",
+    "alt": "Le Mont Saint Michel: the optimized 3D model of the island on black, ready for HoloLens",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "mont-saint-michel-original": {
+    "src": "/assets/img/hololens/mont-saint-michel-original",
+    "alt": "The original scan of Le Mont Saint Michel open in the editor: 13.5 million polygons",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 600px"
+  },
+  "mont-saint-michel-textures": {
+    "src": "/assets/img/hololens/mont-saint-michel-textures",
+    "alt": "A folder with the 21 textures of the scan, each 16K by 16K",
+    "caption": "The scan came with 21 textures of 16K by 16K. My capture, 2018.",
+    "own": true
+  },
+  "mont-saint-michel-cover": {
+    "src": "/assets/img/hololens/mont-saint-michel-final-cover",
+    "full": "/assets/img/hololens/mont-saint-michel-final-full.jpg",
+    "alt": "Le Mont Saint Michel",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "holotour-cover": {
+    "src": "/assets/img/hololens/holotour-cover",
+    "full": "/assets/img/hololens/holotour-full.jpg",
+    "alt": "HoloTour",
+    "credit": "Image: HoloForge / Microsoft",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "nomadeec-cover": {
+    "src": "/assets/img/hololens/nomadeec-cover",
+    "full": "/assets/img/hololens/nomadeec-full.jpg",
+    "alt": "Nomadeec",
+    "credit": "Image: HoloForge / Nomadeec",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "naval-group-cover": {
+    "src": "/assets/img/hololens/naval-group-cover",
+    "full": "/assets/img/hololens/naval-group-full.jpg",
+    "alt": "Naval Group",
+    "credit": "Image: HoloForge / Naval Group",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "vinci-cover": {
+    "src": "/assets/img/hololens/vinci-cover",
+    "full": "/assets/img/hololens/vinci-full.jpg",
+    "alt": "Vinci",
+    "credit": "Image: HoloForge / Vinci Autoroutes",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "upsa-cover": {
+    "src": "/assets/img/hololens/upsa-cover",
+    "full": "/assets/img/hololens/upsa-full.jpg",
+    "alt": "UPSA",
+    "credit": "Image: HoloForge / UPSA",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "holocrane-simulator-cover": {
+    "src": "/assets/img/hololens/holocrane-simulator-cover",
+    "full": "/assets/img/hololens/holocrane-simulator-full.jpg",
+    "alt": "Holocrane Simulator",
+    "credit": "Image: HoloForge",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "bgc-engineering-cover": {
+    "src": "/assets/img/hololens/bgc-engineering-cover",
+    "full": "/assets/img/hololens/bgc-engineering-full.jpg",
+    "alt": "BGC Engineering",
+    "credit": "Image: HoloForge / BGC Engineering / LOOOK",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
+  "luxottica-capture-to-asset": {
+    "src": "/assets/img/luxottica/luxottica-capture-to-asset.svg",
+    "phone": "/assets/img/luxottica/luxottica-capture-to-asset-360.svg",
+    "alt": "Schematic: a generic frame is captured with photogrammetry, becomes a dense point cloud, then a Gaussian splat; 3ds Max plugins turn it into an asset that 100+ artists use every day",
+    "caption": "From capture to the artists' tools. Schematic, generic frame.",
+    "own": true
+  },
+  "luxottica-raw-capture": {
+    "src": "/assets/img/luxottica/luxottica-raw-capture.svg",
+    "alt": "A generic glasses frame as raw capture points",
+    "own": true
+  },
+  "luxottica-clean-asset": {
+    "src": "/assets/img/luxottica/luxottica-clean-asset.svg",
+    "alt": "The same generic frame as clean curves, ready for the artists' tools",
+    "own": true
+  },
+  "nephelos-who-sees-what": {
+    "src": "/assets/img/nephelos/nephelos-who-sees-what.svg",
+    "phone": "/assets/img/nephelos/nephelos-who-sees-what-360.svg",
+    "alt": "Who sees what: only the assistant agent reads personal data; the other agents see technical notes only",
+    "caption": "Who sees what: only the assistant reads personal data. Schematic.",
+    "own": true
+  },
+  "home-sovereignty-thumb": {
+    "src": "/assets/img/home/home-sovereignty-thumb.svg",
+    "alt": "Detail of the who-sees-what schematic",
+    "own": true
+  },
+  "home-investor-chart": {
+    "src": "/assets/img/home/home-investor-chart.svg",
+    "alt": "Illustrative chart",
+    "own": true
   }
 }

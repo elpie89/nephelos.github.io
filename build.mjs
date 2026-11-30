@@ -236,6 +236,7 @@ function resolveExpr(expr, ctx) {
   switch (kind) {
     case "figure":
     case "picture":
+    case "image":
       return figureHtml(kind, arg, ctx);
     case "include":
       return partial(arg);
@@ -307,6 +308,8 @@ export function imageSize(buf, file = "image") {
  *   credit   "Image: Microsoft / Asobo Studio", "Photo: ...": required for any image that is not Luca's own
  *   own      true for Luca's own images and schemas (no credit)
  *   sizes    the sizes attribute (default: the text column)
+ *   full     a raster image: the full size .jpg the image links to, when it is not <src>-full.jpg (a crop links to
+ *            the whole image)
  */
 const FIGURES_FILE = join(SRC, "figures.json");
 export const FIGURES = existsSync(FIGURES_FILE) ? readJson(FIGURES_FILE) : {};
@@ -354,6 +357,10 @@ export function figureFiles(id, fig = FIGURES[id]) {
     formats[m[3]].push({ src: path, ...size });
   }
   if (!formats.jpg.length) throw new Error(`${where}: no ${fig.src}-<width>.jpg in src/assets`);
+  if (fig.full) {
+    if (!fig.full.endsWith(".jpg")) throw new Error(`${where}: full must be a .jpg file`);
+    full = { src: fig.full, ...sizeOf(fig.full) };
+  }
   for (const f of Object.values(formats)) f.sort((a, b) => a.width - b.width);
   for (const ext of ["webp", "avif"]) {
     for (const f of formats[ext]) {
@@ -369,7 +376,8 @@ const srcsetOf = (files) => files.map((f) => `${f.src} ${f.width}w`).join(", ");
  * {{figure:id [fig=label] [class=a,b]}}: a <figure> with the image and a caption, "FIG n" (counted on the page, or
  * the label given), the caption line and the credit. A raster image is a <picture> (AVIF and WebP sources, a JPEG
  * with a srcset) linked to its full size file; a schema switches to its vertical version below 760 px.
- * {{picture:id}}: the image alone, for cards and thumbnails. The first image of a page loads eagerly, the others lazily.
+ * {{picture:id}}: the image alone, for cards and thumbnails. {{image:id}}: the image alone, linked to its full size
+ * file, for the images of a gallery that shares one caption. The first image of a page loads eagerly, the others lazily.
  */
 function figureHtml(kind, arg, ctx) {
   const [id, ...opts] = String(arg || "").trim().split(/\s+/);
@@ -396,9 +404,9 @@ function figureHtml(kind, arg, ctx) {
       .map((x) => `<source type="${IMG_EXT[x]}" srcset="${srcsetOf(files[x])}" sizes="${files.sizes}">`).join("");
     pic = `<picture>${sources}<img src="${top.src}" srcset="${srcsetOf(files.jpg)}" sizes="${files.sizes}" `
       + `width="${top.width}" height="${top.height}" alt="${alt}"${lazy} decoding="async"></picture>`;
-    if (kind === "figure") pic = `<a class="fg-a" href="${(files.full || top).src}">${pic}</a>`;
+    if (kind !== "picture") pic = `<a class="fg-a" href="${(files.full || top).src}">${pic}</a>`;
   }
-  if (kind === "picture") return pic;
+  if (kind !== "figure") return pic;
   const label = opt.fig || String(++state.n);
   const line = fig.caption ? [escHtml(fig.caption)] : [];
   if (fig.credit) line.push(`<span class="fg-c">${line.length ? "· " : ""}${escHtml(fig.credit)}</span>`);
@@ -819,6 +827,17 @@ export function labelCode(body) {
       + `<pre><code class="language-${lang}">${rest}</pre></div>`);
 }
 
+/**
+ * The cover of an archived project page: the figure <slug>-cover of src/figures.json, when there is one and the page
+ * has no images of its own at the top (ARCHIVE_NO_COVER), shown under the date, above the imported body.
+ */
+const ARCHIVE_NO_COVER = new Set(["mont-saint-michel"]);
+export function archiveCover(slug, where = slug) {
+  const id = `${slug}-cover`;
+  if (ARCHIVE_NO_COVER.has(slug) || !FIGURES[id]) return "";
+  return figureHtml("figure", `${id} fig=0 class=wide,arc-c`, { where });
+}
+
 /** The body of an imported page as built: figures captioned, code blocks labelled. */
 export const articleBody = (body) => labelCode(captionFigures(body));
 
@@ -940,6 +959,7 @@ function writeSite(out, cfg) {
           moreWriting: archived ? "" : moreWritingHtml(i),
           readTime: archived ? "" : ` · ${readTime(body)}`,
           toc: articleToc(body),
+          cover: archived ? archiveCover(a.slug, `archive/${a.slug}.html`) : "",
         },
         flags: { italian: a.lang === "it", archived, writing: !archived },
         articleBody: articleBody(body),
