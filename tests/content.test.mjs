@@ -147,7 +147,7 @@ const isCanonicalPath = (ref) => {
 test("every internal link, stylesheet, icon and font resolves to a built file", () => {
   const broken = [];
   const pages = builtPages();
-  assert.equal(pages.length, PAGES.length + 2 * (ARTICLES.length + PROJECTS.length) + 1);
+  assert.equal(pages.length, PAGES.length + ARTICLES.length + PROJECTS.length + REDIRECTS.length);
   for (const p of pages) {
     const { tree } = p;
     for (const n of findAll(tree, (x) => x.attrs && (x.attrs.href !== undefined || x.attrs.src !== undefined))) {

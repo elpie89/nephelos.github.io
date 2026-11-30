@@ -29,7 +29,7 @@ const ALL = [...PAGES, ...ARTICLES, ...PROJECTS].map((p) => ({ url: p.url, load:
   } })));
 
 test("the CSP checks cover the site pages, the imported pages and the redirect pages", () => {
-  assert.equal(ALL.length, PAGES.length + 2 * (ARTICLES.length + PROJECTS.length) + 1);
+  assert.equal(ALL.length, PAGES.length + ARTICLES.length + PROJECTS.length + REDIRECTS.length);
 });
 
 for (const p of ALL) {

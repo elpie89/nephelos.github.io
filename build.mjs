@@ -96,6 +96,8 @@ export const IMPORTED = [{ name: "writing", entries: ARTICLES }, { name: "archiv
 const CASE_LABELS = { "flight-simulator": "Microsoft Flight Simulator", hololens: "HoloLens for industry" };
 // The old blog index (/writing/) now points to the Writing section of the home page.
 export const OLD_WRITING_INDEX = { from: "/writing/", to: "/#writing", title: "Writing" };
+// The old portfolio index (/portfolio/) now points to the HoloLens case page, which lists most of its projects.
+export const OLD_PORTFOLIO_INDEX = { from: "/portfolio/", to: "/work/hololens", title: CASE_LABELS.hololens };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
   "November", "December"];
@@ -672,7 +674,7 @@ function writeSite(out, cfg) {
   }
   const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(layout)[1];
   const moved = IMPORTED.flatMap(({ entries }) => entries.map((a) => ({ from: a.oldPath, to: a.path, title: a.title })));
-  for (const r of [...moved, OLD_WRITING_INDEX]) {
+  for (const r of [...moved, OLD_WRITING_INDEX, OLD_PORTFOLIO_INDEX]) {
     const dest = join(out, r.from.slice(1), "index.html");
     if (existsSync(dest)) throw new Error(`redirect ${r.from}: ${relative(out, dest)} already exists`);
     mkdirSync(dirname(dest), { recursive: true });

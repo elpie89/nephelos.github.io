@@ -138,6 +138,10 @@ for (const p of PROJECTS) {
   });
 }
 
+test("the old /portfolio/ index redirects to the HoloLens case page", () => {
+  checkRedirect(out, "/portfolio/", "/work/hololens");
+});
+
 test("the old URL with spaces is served from a folder of the same name (GitHub Pages decodes %20)", () => {
   const p = PROJECTS.find((x) => x.oldPath.includes(" "));
   assert.ok(p, "the Flight Simulator page has spaces in its old URL");
