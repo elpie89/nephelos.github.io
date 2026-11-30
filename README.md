@@ -22,16 +22,29 @@ regex per line).
 
 ## Layout
 
-- `src/pages.json`: one entry per page, with its URL, H1, title and description
+- `src/pages.json`: one entry per page, with its URL, H1, title and description, and optionally its own share image
+  (`ogImage`, `ogImageAlt`)
 - `src/pages/*.html`: the body of each page
 - `src/layout.html`, `src/partials/`: shared markup
-- `src/assets/`: stylesheet, fonts, favicon
+- `src/assets/`: stylesheet, fonts, favicon; share images go in `src/assets/og/`
 - `src/llms.txt`: copied to the output as is
+- `src/writing/`: the older articles (see below)
 - `config.json`:
   - `siteUrl`, `email`: site address and contact email
   - `bookingUrl`, `linkedinUrl`, `githubUrl`: booking page and profile links
-  - `ogImage`: optional Open Graph image (a site path or an https URL)
+  - `ogImage`, `ogImageAlt`: default Open Graph image (a site path or an https URL) and its alt text
   - `flags`: switches for optional bits of copy
+
+A share image given as a site path must be a file under `src/assets/`, or the build fails.
+
+## Writing
+
+The articles imported from the old blog live in `src/writing/`: `articles.json` lists them (slug, title, date,
+language, old URL) and each one has its HTML body in `<slug>.html`. Images go in `src/assets/writing/<slug>/`.
+Every article is built at `/writing/<slug>`, and its old URL gets a small redirect page to it.
+
+The bodies are kept as published: `tests/fixtures/article-bodies.json` holds their hashes, so an edit on purpose
+means updating that file too.
 
 ## Editing copy
 
