@@ -1,5 +1,81 @@
-// Image file readers shared by the tests of the imported pages: pixel size and metadata blocks, from the file bytes.
+// Image checks shared by the tests of the imported pages: pixel size and metadata blocks read from the file bytes,
+// and the markup of the images of a page (local files, real sizes, alt, WebP sources no heavier than their fallback).
 import assert from "node:assert/strict";
+import { readFileSync, statSync, existsSync } from "node:fs";
+import { join, extname, relative, sep } from "node:path";
+import { findAll, norm, walk } from "./helpers.mjs";
+
+/** The candidates of a srcset: [url, descriptor or undefined] */
+export const srcset = (s) => (s || "").split(",").map((x) => x.trim().split(/\s+/)).filter((x) => x[0]);
+
+/** A candidate of a srcset: the file exists; with a width descriptor it is that wide, with none it is the size of the
+ *  image; either way it has the aspect ratio of the image. */
+function checkCandidate(out, f, w, size, where) {
+  const file = join(out, f.slice(1));
+  assert.ok(existsSync(file), `${where}: ${f}`);
+  const s = imageSize(readFileSync(file));
+  if (w) assert.equal(`${s.width}w`, w, `${where}: ${f} width descriptor`);
+  else assert.deepEqual(s, size, `${where}: ${f} size`);
+  assert.ok(Math.abs(s.width / s.height - size.width / size.height) < 0.01, `${where}: ${f} aspect ratio`);
+}
+
+/**
+ * The images of `art` (a parsed element): `count` of them, files of /assets/<dir>/, width and height equal to the
+ * file's pixels, an alt text, and in a <picture> with a WebP source no heavier than its fallback. An animated GIF may
+ * stand alone when `bareGif` is set.
+ */
+export function checkImages(out, art, { count, dir, bareGif = false, where: page = "" }) {
+  const imgs = findAll(art, (n) => n.tag === "img");
+  assert.equal(imgs.length, count, `${page}: number of images`);
+  const re = new RegExp(`^/assets/${dir}/[a-z0-9-]+/[a-z0-9-]+\\.(jpg|png|gif)$`);
+  for (const img of imgs) {
+    const where = `${page}: ${img.attrs.src}`;
+    assert.match(img.attrs.src, re, where);
+    assert.ok(existsSync(join(out, img.attrs.src.slice(1))), `${where} missing`);
+    // width and height are the real pixel size of the file (no layout shift, no stretched image)
+    const size = imageSize(readFileSync(join(out, img.attrs.src.slice(1))));
+    assert.deepEqual({ width: img.attrs.width, height: img.attrs.height },
+      { width: String(size.width), height: String(size.height) }, `${where}: width and height of the file`);
+    assert.ok(norm(img.attrs.alt || "").length > 0, `${where} alt`);
+    for (const [f, w] of srcset(img.attrs.srcset)) checkCandidate(out, f, w, size, where);
+    const pic = findAll(art, (n) => n.tag === "picture" && n.children.includes(img));
+    if (bareGif && img.attrs.src.endsWith(".gif") && !pic.length) continue; // animated GIF kept as is
+    assert.equal(pic.length, 1, `${where} not in a <picture>`);
+    const webp = findAll(pic[0], (n) => n.tag === "source" && n.attrs.type === "image/webp");
+    assert.equal(webp.length, 1, `${where} no WebP source`);
+    const files = srcset(webp[0].attrs.srcset);
+    assert.ok(files.length >= 1);
+    // the fallback of each width: the srcset candidates of the img, or its src
+    const fallback = new Map(srcset(img.attrs.srcset).map(([f, w]) => [w, f]));
+    if (!fallback.size) fallback.set(undefined, img.attrs.src);
+    for (const [f, w] of files) {
+      assert.match(f, /\.webp$/);
+      checkCandidate(out, f, w, size, where);
+      // a WebP heavier than its fallback is no gain: drop the source or encode it better
+      const fb = fallback.get(w);
+      assert.ok(fb, `${where}: no fallback of the width of ${f}`);
+      const [webpBytes, fbBytes] = [f, fb].map((x) => statSync(join(out, x.slice(1))).size);
+      assert.ok(webpBytes <= fbBytes, `${where}: ${f} (${webpBytes} bytes) is larger than ${fb} (${fbBytes} bytes)`);
+    }
+  }
+}
+
+/** The files of /assets/<dir>/ in the output: every one used by `htmls` (built pages), none with metadata. */
+export function checkImageDir(out, dir, htmls) {
+  const files = [...walk(join(out, "assets", dir))].map((f) => relative(out, f).split(sep).join("/"));
+  const used = new Set();
+  const re = new RegExp(`/assets/${dir}/[^\\s"',]+`, "g");
+  for (const html of htmls) for (const m of html.matchAll(re)) used.add(m[0].slice(1));
+  assert.deepEqual(files.filter((f) => !used.has(f)), [], "unused image files");
+  const bad = [];
+  for (const f of files) {
+    const ext = extname(f);
+    assert.ok([".jpg", ".png", ".webp", ".gif"].includes(ext), f);
+    for (const m of imageMetadata(readFileSync(join(out, f)), ext)) bad.push(`${f}: ${m}`);
+  }
+  assert.deepEqual(bad, []);
+  return files;
+}
 
 /** Pixel size of a PNG, JPEG, GIF or WebP file, read from its header: { width, height }. */
 export function imageSize(buf) {

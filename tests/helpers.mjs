@@ -1,4 +1,5 @@
 // Shared helpers for the tests: build into a temp dir, read files, list pages.
+import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, statSync, existsSync, rmSync } from "node:fs";
 import { join, extname, relative } from "node:path";
 import { tmpdir } from "node:os";
@@ -68,6 +69,26 @@ export const mdPlain = (md) => norm(md
   .replace(/\*\*/g, "")
   .replace(/^#+ /gm, ""));
 export { textOf, findAll, existsSync };
+
+/**
+ * The redirect page left at an old URL `from`: an immediate refresh to `to`, its canonical URL, noindex, a visible link
+ * and the CSP.
+ */
+export function checkRedirect(out, from, to) {
+  const file = redirectFile(out, from);
+  assert.ok(existsSync(file), `${from} -> missing ${relative(out, file)}`);
+  const html = readFileSync(file, "utf-8");
+  const tree = parseHtml(html);
+  const refresh = findAll(tree, (n) => n.tag === "meta" && (n.attrs["http-equiv"] || "").toLowerCase() === "refresh");
+  assert.deepEqual(refresh.map((n) => n.attrs.content), [`0; url=${to}`], from);
+  assert.deepEqual(findAll(tree, (n) => n.tag === "link" && n.attrs.rel === "canonical").map((n) => n.attrs.href),
+    [CONFIG.siteUrl + to]);
+  assert.deepEqual(headTag(tree, "meta", "name", "robots").map((n) => n.attrs.content), ["noindex"]);
+  const links = findAll(tree, (n) => n.tag === "a" && n.attrs.href === to);
+  assert.equal(links.length, 1, "a visible link to the new page");
+  assert.match(html, /^<!doctype html>\n<html lang="en">/);
+  assert.ok(findAll(tree, (n) => n.tag === "meta" && n.attrs["http-equiv"] === "Content-Security-Policy").length === 1, "CSP");
+}
 
 /** The meta/link element whose attribute `key` equals `value`. */
 export function headTag(tree, tag, key, value) {
