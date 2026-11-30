@@ -580,6 +580,7 @@ function writeSite(out, cfg) {
     const canonical = cfg.siteUrl + page.path;
     const og = shareImage(page, cfg);
     const vars = {
+      ogLocale: "en_US",
       ...extra.vars,
       ogType: extra.ogType,
       olderWriting,
@@ -630,7 +631,7 @@ function writeSite(out, cfg) {
     const page = { id: `writing-${a.slug}`, path: a.path, h1: a.title, title, description: articleDescription(body, a.title) };
     writePage(page, `writing/${a.slug}.html`, articleTpl, {
       ogType: "article",
-      vars: { lang: a.lang, date: a.date, dateText: longDate(a.date) },
+      vars: { lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US" },
       flags: { italian: a.lang === "it" },
       articleBody: body,
     });

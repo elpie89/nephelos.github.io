@@ -104,6 +104,7 @@ for (const p of PAGES) {
     assert.deepEqual(og("og:description"), [p.description]);
     assert.deepEqual(og("og:url"), [SITE + p.url]);
     assert.deepEqual(og("og:type"), ["website"]);
+    assert.deepEqual(og("og:locale"), ["en_US"]);
     assert.equal(tw("twitter:card").length, 1);
     assert.deepEqual(tw("twitter:title"), [p.title]);
     assert.deepEqual(tw("twitter:description"), [p.description]);

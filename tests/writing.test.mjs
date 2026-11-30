@@ -126,6 +126,7 @@ for (const a of ARTICLES) {
     const og = (prop) => headTag(tree, "meta", "property", prop).map((n) => n.attrs.content);
     assert.deepEqual(og("og:url"), [SITE + a.url]);
     assert.deepEqual(og("og:type"), ["article"]);
+    assert.deepEqual(og("og:locale"), [a.lang === "it" ? "it_IT" : "en_US"], "og:locale follows the article language");
     assert.deepEqual(og("og:title"), [`${a.title} | Luca Pierabella`]);
     assert.deepEqual(og("og:image"), [`${SITE}/assets/og/og-home.png`]);
   });
