@@ -219,16 +219,83 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
 .art-b th,.art-b td{border:1px solid var(--ln2);padding:8px 12px;text-align:left}
 .art-b th{font-weight:500;color:var(--fg)}
 .art-b .c{text-align:center}
+/* lists in imported bodies: the reset above removes the markers */
+.art-b ul,.art-b ol{margin:0 0 18px}
+.art-b li{margin-bottom:6px}
+.art-b ul>li{position:relative;padding-left:22px}
+.art-b ul>li::before{content:"";position:absolute;left:2px;top:.85em;width:8px;height:1px;background:var(--ac)}
+.art-b ol>li{list-style:decimal;margin-left:22px;padding-left:4px}
+.art-b ol>li::marker{color:var(--ac);font:13px var(--mono)}
+/* Older / Newer at the end of an article */
+.an{display:flex;flex-direction:column;align-items:flex-start;gap:16px;max-width:720px;margin-top:56px;padding-top:24px;border-top:1px solid var(--ln)}
+.an-o,.an-n{display:flex;flex-direction:column;gap:2px;text-decoration:none}
+.an small{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.an b{font-weight:500;font-size:19px;letter-spacing:-.015em;line-height:1.3}
+.an-o span,.an-n span{font:12px var(--mono);color:var(--dim)}
+.an-o:hover b,.an-n:hover b{color:var(--ac)}
+/* a figure under the title of a case page */
+.cs-fig{margin:40px 0 0}
+.cs-fig img{display:block;max-width:100%;height:auto;border-radius:10px}
+.ow-m .ow{border-top:0}
+/* phone-only parts: the header menu, the folded blocks' toggles, the image captions */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.mn,.fz{display:none}
+/* Folded blocks (.dt): closed on small screens, always open on desktop, where their toggle is hidden */
+@media (min-width:1041px){
+ .dt>summary{display:none}
+ .dt::details-content{content-visibility:visible;display:contents}
+ .pdr-d{display:contents}
+}
+
 @media (max-width:1040px){
- .hd{position:static}
- .hd-r{flex-wrap:wrap;min-height:56px;padding-top:12px;padding-bottom:12px}
- .nv{width:100%}
- .nv-l{gap:8px 18px}
- [id]{scroll-margin-top:12px}
+ .hd{position:sticky}
+ .hd-r{flex-wrap:nowrap;gap:8px;min-height:56px}
+ .brand{margin-right:auto;min-width:0}
+ .nv-l li:not(:last-child){display:none}
+ /* the menu: a toggle in the header row and a panel under it, to the bottom of the screen */
+ .mn{display:block}
+ .mn>summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;margin-right:-10px;border-radius:10px;cursor:pointer;color:var(--fg)}
+ .mn>summary::-webkit-details-marker{display:none}
+ .mn[open]>summary{background:var(--s2)}
+ .mn .ic-c,.mn[open] .ic-o{display:none}
+ .mn[open] .ic-c{display:block}
+ .mn-p{position:absolute;top:100%;left:0;right:0;height:calc(100vh - 57px);height:calc(100dvh - 57px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:8px 40px 24px;background:var(--bg)}
+ html:has(.mn[open]){overflow:hidden}
+ .mn-1 a{display:flex;align-items:center;gap:14px;min-height:56px;border-bottom:1px solid var(--ln);text-decoration:none;font-size:22px;font-weight:500;letter-spacing:-.02em}
+ .mn-1 a span{width:22px;font:12px var(--mono);letter-spacing:0;color:var(--dim)}
+ .mn-1 a .ar{margin-left:auto;color:var(--dim)}
+ .mn-1 a[aria-current=page] span,.mn-2 a[aria-current=page]{color:var(--ac)}
+ .mn-2{display:flex;flex-wrap:wrap;gap:0 28px;padding:8px 0}
+ .mn-2 a{display:flex;align-items:center;min-height:48px;font-size:17px;color:var(--mu);text-decoration:none}
+ .mn-f{margin-top:auto;padding-top:16px}
+ .mn-f .btn{width:100%;justify-content:center;min-height:48px;font-size:15px}
+ .mn-f ul{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:8px}
+ .mn-f ul a{display:inline-flex;align-items:center;min-height:44px;font:12px var(--mono);color:var(--dim);text-decoration:none}
+ .mn-f ul a:hover,.mn-2 a:hover{color:var(--fg)}
+ [id]{scroll-margin-top:72px}
+ /* folded blocks: a toggle row with a plus sign */
+ .dt>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-size:15px;color:var(--mu);border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+ .dt>summary::-webkit-details-marker{display:none}
+ .dt>summary::after{content:"+";content:"+" / "";font:18px var(--mono);color:var(--dim)}
+ .dt[open]>summary::after{content:"\2212";content:"\2212" / ""}
+ .dt>summary:hover{color:var(--fg)}
  .fcs{grid-template-columns:1fr 1fr}
  .fcs>li{border-bottom:1px solid var(--ln)}
  .fcs>li:nth-child(2n){border-right:0}
  .fcs>li:nth-child(odd) .fc{padding-left:0}
+ /* home cases: Result first, then the folded Problem and What I did */
+ .pdr,.pdr-3{display:flex;flex-direction:column;gap:0;margin-bottom:18px}
+ .pdr>div{order:-1;margin-bottom:16px}
+ .pdr-d>div{margin:14px 0}
+ /* case pages: "At a glance" above the text */
+ .cs-b{grid-template-columns:1fr;gap:0;margin:28px 0 40px}
+ .cs-a{order:-1;border-left:0;padding-left:0;margin-bottom:28px}
+ .cs-a .dt>summary{font-size:15px}
+ .cs-a .dt h2:first-of-type{margin-top:16px}
+ .cs-a .dt p:last-child{margin-bottom:16px}
+ .fz{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:8px;font-size:13px;line-height:1.4;color:var(--dim)}
+ .fz a{flex:none;display:inline-flex;align-items:center;min-height:32px;font:12px var(--mono);color:var(--mu)}
+ .fz a:hover{color:var(--fg)}
  .nbs{grid-template-columns:repeat(3,1fr)}
  .nb,.nb+.nb{padding:20px 18px 20px;border-left:1px solid var(--ln);border-bottom:1px solid var(--ln)}
  .nb:nth-child(3n+1){padding-left:0;border-left:0}
@@ -238,32 +305,82 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
 /* phone */
 @media (max-width:760px){
  .w{padding:0 20px}
- .hero{padding:56px 0 40px}.hero.sub,.nh{padding:56px 0 40px}
- h1{font-size:40px}.cs h1{font-size:34px}
- .lead,.intro{font-size:16px}.intro{margin:16px 0 28px}
- .nm{margin-top:48px}.nm ul{font-size:16px;justify-content:flex-start;gap:8px 20px}
- .st2{padding:56px 0 20px}
- .fcs{grid-template-columns:1fr 1fr}
- .fcs>li{border-bottom:1px solid var(--ln)}
- .fcs>li:nth-child(2n){border-right:0}
- .fc,.fcs>li:nth-child(n) .fc{padding:16px 14px 22px}
- .iso{max-width:96px;margin:8px auto 10px}
- .sec{padding:72px 0}
+ .hd-r{padding-right:12px}
+ .brand b{font-size:15px}
+ .mn-p{padding:8px 20px 24px}
+ .hero{padding:32px 0 36px}.hero.sub,.nh{padding:32px 0 36px}
+ h1{font-size:32px}.cs h1,.art h1{font-size:28px;line-height:1.1}
+ h2{font-size:28px}
+ .lead,.intro{font-size:16px}.lead{margin-top:18px}.intro{margin:14px 0 24px}
+ .cta{margin-top:24px}
+ /* worked with: the label above, the names in two columns */
+ .nm{margin-top:32px}
+ .nm-l{order:0;margin:0 0 10px;font-size:12px}
+ .nm ul{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:15px}
+ .nm small{display:block}
+ /* four sides: one row each, drawing on the left, arrow on the right */
+ .st2{padding:8px 0}
+ .fcs{grid-template-columns:1fr;border-top:0}
+ .fcs>li,.fcs>li:nth-child(2n){border-right:0;border-bottom:1px solid var(--ln)}
+ .fc,.fcs>li:nth-child(n) .fc{display:grid;grid-template-columns:56px 1fr 16px;grid-template-areas:"i f a" "i b a" "i t a";gap:2px 14px;align-items:center;padding:18px 0}
+ .fc .fig{grid-area:f}
+ .fc .iso{grid-area:i;max-width:56px;margin:0;color:#4A4E55}
+ .fc b{grid-area:b;font-size:17px}
+ .fc>span:not(.fig){grid-area:t;font-size:15px;line-height:1.45}
+ .fc em{grid-area:a;margin:0;padding:0;font-size:0}
+ .sec{padding:48px 0}
+ .hero+.sec{padding-top:32px;border-top:0}
  .lux,.sm-c{padding:20px}
- .pdr-3,.two,.hq,.inv,.cs-b,.also{grid-template-columns:1fr;gap:24px}
+ .lux h3,.sm-c h3{font-size:21px;line-height:1.2;margin-bottom:14px}
+ .two,.hq,.inv,.also{grid-template-columns:1fr;gap:24px}
+ .two{gap:14px;margin-top:14px}
+ .pdr p,.also li,.cs-a p,.ow small,.lk{font-size:15px}
+ .fig,.cl,.cs-m,.pdr h4,.cs-a h2,.cs-t h2,.ab-t h2,.wf small,.nx small,.also h3,.ow-h,.an small,.eb,h2.eb,.ft-r,.ow time,.mn-f ul a{font-size:12px}
  .nbs{grid-template-columns:1fr}
  .nb,.nb+.nb{padding:18px 0;border-left:0;border-bottom:1px solid var(--ln)}
+ .nb p{font-size:15px}
+ .nb .h4{font-size:18px}
  .sks{grid-template-columns:1fr}
- .hws{grid-template-columns:1fr 1fr;gap:18px}
+ .sk p{font-size:15px}
+ /* how it works: one column, the step on the left */
+ .hws{grid-template-columns:1fr;gap:0}
+ .hw{display:grid;grid-template-columns:64px 1fr;column-gap:12px;padding:16px 0}
+ .hw .fig{grid-row:1/3;padding-top:4px}
+ .hw h3{margin:0 0 6px}
+ .hw p{font-size:15px;margin:0}
  .hw-f,.ncta{flex-direction:column;align-items:flex-start}
  .ncta p{margin:0}
  .ab-t p:first-child{font-size:20px}
  .ft-r{flex-direction:column}
  .sp{flex-direction:column;gap:6px}
- .cs-a{border-left:0;padding:20px 0 0;border-top:1px solid var(--ln)}
+ .cs{padding:24px 0 56px}
  .cs-t p{font-size:17px}
+ .cs-fig{margin:24px -20px 0}.cs-fig img{border-radius:0}
  .nx{flex-direction:column;align-items:flex-start}.nx b{font-size:20px}
  .ow a{flex-wrap:wrap}.ow time{width:auto}.ow span{flex-basis:100%;order:2}
- .art-s{padding-top:40px;padding-bottom:72px}.art h1{font-size:32px}.art-b{font-size:16px}
+ .ow-m>summary{border-top:0}
+ .art-s{padding-top:24px;padding-bottom:56px}.art-b{font-size:16px;line-height:1.65}
+ /* imported images, tables and code: full width; tables and code scroll sideways, faded on the right */
+ .art-b figure{margin:24px -20px}
+ .art-b figure img{border-radius:0}
+ .fz{padding:8px 20px 0}
+ .art-b table{margin:0 -20px 20px;width:calc(100% + 40px);border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:14px;border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+ .art-b table::before{content:"Scroll \2192";content:"Scroll \2192" / "";position:sticky;left:0;display:block;padding:8px 20px 6px;font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+ .art-b th,.art-b td{border:0;border-bottom:1px solid var(--ln);padding:10px 14px}
+ .art-b tr:last-child>*{border-bottom:0}
+ .art-b tr>:first-child{position:sticky;left:0;z-index:1;padding-left:20px;background:var(--s1);border-right:1px solid var(--ln2);color:var(--fg);font-weight:500}
+ .art-b tr>:last-child{padding-right:36px}
+ .art-b pre{margin:0 -20px 20px;padding:14px 36px 14px 20px;border-radius:0;border-left:0;border-right:0;font-size:12.5px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+ .an b{font-size:18px}
+ /* contact: email and Book a call full width, the profiles as links under them */
+ .ct{padding:48px 0 40px}
+ .ct h2{font-size:36px}
+ .ct .intro{margin:12px 0 22px}
+ .ct .cta{gap:10px 22px}
+ .ct .cta li{flex:1 0 100%}
+ .ct .cta li:has(.ln){flex:0 0 auto}
+ .ct .cta .btn{width:100%;justify-content:center;min-height:48px;font-size:15px}
+ .ct .cta .ln{width:auto;min-height:44px;padding:0;background:none;border:0;border-radius:0;color:var(--mu);text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+ .ct .cta .ln:hover{color:var(--fg);box-shadow:none}
 }
-@media (max-width:380px){.fcs{grid-template-columns:1fr}.fcs>li{border-right:0}.hws{grid-template-columns:1fr}}
+@media (max-width:380px){.hws{grid-template-columns:1fr}.mn-1 a{font-size:20px}}

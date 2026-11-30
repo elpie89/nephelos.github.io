@@ -308,7 +308,7 @@ function jsonLdTags(page, cfg) {
 
 const VOID = new Set(["br", "img", "meta", "link", "hr", "input", "source", "wbr", "path", "circle", "rect"]);
 const BLOCK = new Set([
-  "main", "section", "article", "aside", "header", "footer", "div", "nav", "figure", "p", "ul", "ol", "li",
+  "main", "section", "article", "aside", "header", "footer", "div", "nav", "figure", "details", "p", "ul", "ol", "li",
   "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "dl", "dt", "dd", "pre", "table",
 ]);
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -365,18 +365,22 @@ export function textOf(node) {
   return node.children.map(textOf).join("");
 }
 
-// data-nomd keeps a label out of the markdown copy. Only a span or p with one of these classes may carry it.
+// data-nomd keeps a label out of the markdown copy. Only a span or p with one of these classes may carry it, or the
+// caption the build adds under an imported image (figcaption.fz).
 export const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp"];
 function noMd(n) {
   if (!("data-nomd" in n.attrs)) return false;
   const cls = (n.attrs.class || "").split(/\s+/);
+  if (n.tag === "figcaption" && cls.includes("fz")) return true;
   if (!["span", "p"].includes(n.tag) || !cls.some((c) => NOMD_CLASSES.includes(c))) {
     throw new Error(`data-nomd is only for labels (a span or p with class ${NOMD_CLASSES.join(", ")}), found on <${n.tag} class="${n.attrs.class || ""}">`);
   }
   return true;
 }
+// A <summary> is the toggle of a folded block ("Show 7 older articles"): the markdown copy keeps the content only.
 const skipMd = (n) => typeof n !== "string"
-  && (n.tag === "svg" || n.tag === "script" || n.tag === "style" || noMd(n) || n.attrs["aria-hidden"] === "true");
+  && (n.tag === "svg" || n.tag === "script" || n.tag === "style" || n.tag === "summary" || noMd(n)
+    || n.attrs["aria-hidden"] === "true");
 const mdEscape = (s) => s.replace(/([\\*_[\]`])/g, "\\$1");
 
 function absUrl(href, cfg) {
@@ -458,10 +462,11 @@ function blocksMd(node, cfg, out) {
       blocksMd(c, cfg, out);
     } else if (c.tag === "ul" || c.tag === "ol") {
       const items = c.children.filter((li) => typeof li !== "string" && li.tag === "li" && !skipMd(li));
+      const start = c.tag === "ol" && /^\d+$/.test(c.attrs.start || "") ? +c.attrs.start : 1;
       out.push(items.map((li, i) => {
         const parts = [];
         blocksMd(li, cfg, parts);
-        return `${c.tag === "ol" ? `${i + 1}.` : "-"} ${parts.join(" ").replace(/\s+/g, " ").trim()}`;
+        return `${c.tag === "ol" ? `${start + i}.` : "-"} ${parts.join(" ").replace(/\s+/g, " ").trim()}`;
       }).join("\n"));
     } else if (c.tag === "p" || c.tag === "dt" || c.tag === "dd") {
       run.push(...c.children);
@@ -564,11 +569,49 @@ function brandHtml(page) {
     : "<span><b>Luca Pierabella</b></span>";
 }
 
+// The home page lists this many older articles; the others are folded (open on desktop, see site.css).
+export const OLDER_WRITING_SHOWN = 4;
+
 /** The "Older writing" list of the home page: every article, newest first, with its date. */
 function olderWritingHtml() {
   const items = ARTICLES.map((a) => `<li><a href="${a.path}"><time datetime="${a.date}">${longDate(a.date)}</time> `
     + `<span lang="${a.lang}">${escHtml(a.title)}</span>${a.lang === "it" ? " <small>(in Italian)</small>" : ""}</a></li>`);
-  return `<h3 class="ow-h" id="older-writing-h">Older writing</h3>\n<ol class="ow" aria-labelledby="older-writing-h">\n${items.join("\n")}\n</ol>`;
+  const shown = items.slice(0, OLDER_WRITING_SHOWN);
+  const rest = items.slice(OLDER_WRITING_SHOWN);
+  let html = `<h3 class="ow-h" id="older-writing-h">Older writing</h3>\n<ol class="ow" aria-labelledby="older-writing-h">\n${shown.join("\n")}\n</ol>`;
+  if (rest.length) {
+    html += `\n<details class="ow-m dt"><summary>Show ${rest.length} older article${rest.length > 1 ? "s" : ""}</summary>\n`
+      + `<ol class="ow" start="${OLDER_WRITING_SHOWN + 1}" aria-labelledby="older-writing-h">\n${rest.join("\n")}\n</ol>\n</details>`;
+  }
+  return html;
+}
+
+/** Older / Newer links at the end of an article (articles.json order, newest first), and the way back to the list. */
+function moreWritingHtml(i) {
+  const link = (a, label) => `<a class="an-${label === "Older" ? "o" : "n"}" href="${a.path}"><small>${label}</small> `
+    + `<b lang="${a.lang}">${escHtml(a.title)}</b> <span>${longDate(a.date)}</span></a>`;
+  const links = [];
+  if (i < ARTICLES.length - 1) links.push(link(ARTICLES[i + 1], "Older"));
+  if (i > 0) links.push(link(ARTICLES[i - 1], "Newer"));
+  links.push(`<a class="lk an-a" href="/#writing">All writing ${partial("arrow")}</a>`);
+  return `<nav class="an" aria-label="More writing">\n${links.join("\n")}\n</nav>`;
+}
+
+/**
+ * An imported body with a caption under each image of a figure: its alt text and a link to the full size file (the
+ * img src, the largest one). The text of the body itself is left as published.
+ */
+export function captionFigures(body) {
+  return body.replace(/<figure>((?:(?!<\/figure>)[\s\S])*?)<\/figure>/g, (m, inner) => {
+    const imgs = [...inner.matchAll(/<img\b[^>]*>/g)];
+    if (imgs.length !== 1 || /<figcaption/.test(inner)) return m;
+    const src = /\ssrc="([^"]+)"/.exec(imgs[0][0]);
+    const alt = /\salt="([^"]*)"/.exec(imgs[0][0]);
+    if (!src) return m;
+    const label = alt && alt[1] ? ` aria-label="Full size: ${alt[1]}"` : "";
+    const cap = alt && alt[1] ? `<span aria-hidden="true">${alt[1]}</span> ` : "";
+    return `<figure>${inner}<figcaption class="fz" data-nomd>${cap}<a href="${src[1]}"${label}>Full size</a></figcaption></figure>`;
+  });
 }
 
 /**
@@ -657,7 +700,7 @@ function writeSite(out, cfg) {
   // bodies are checked by checkOutput like every other page (no em dash, no editorial note): the imported text has none.
   const articleTpl = readFileSync(join(SRC, "article.html"), "utf-8").replace(/\n$/, "");
   for (const { name, entries } of IMPORTED) {
-    for (const a of entries) {
+    for (const [i, a] of entries.entries()) {
       const body = readFileSync(join(SRC, name, `${a.slug}.html`), "utf-8").replace(/\n$/, "");
       const title = `${a.title} | Luca Pierabella`;
       const archived = name === "archive";
@@ -669,9 +712,12 @@ function writeSite(out, cfg) {
         : { backHref: "/#writing", backText: "Writing" };
       writePage(page, `${name}/${a.slug}.html`, articleTpl, {
         ogType: "article",
-        vars: { ...back, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US" },
+        vars: {
+          ...back, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US",
+          moreWriting: archived ? "" : moreWritingHtml(i),
+        },
         flags: { italian: a.lang === "it", archived },
-        articleBody: body,
+        articleBody: captionFigures(body),
       });
     }
   }

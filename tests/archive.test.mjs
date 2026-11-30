@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import {
   PROJECTS, ARTICLES, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile, existsSync, headTag,
   checkRedirect, redirectFile, walk,
+  withoutCaptions,
 } from "./helpers.mjs";
 import { checkImages, checkImageDir, imageSize, isAnimatedWebp } from "./images.mjs";
 
@@ -99,7 +100,7 @@ for (const p of PROJECTS) {
 
   test(`${p.url}: the body is its source, as imported, with no frame, inline style or Liquid`, () => {
     const src = body(p.url);
-    assert.ok(page(out, p.url).html.includes(src));
+    assert.ok(withoutCaptions(page(out, p.url).html).includes(src), "the body, plus the image captions only");
     assert.ok(!/\{%|%\}|\{\{|site\.baseurl/.test(src), "no Liquid left");
     assert.ok(!/<!--/.test(src), "no comment (excerpt markers) left");
     assert.ok(!/<iframe|\sstyle=|\sframeborder=|\sallowfullscreen/i.test(src), "no frame, no inline style");

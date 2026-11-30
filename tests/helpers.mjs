@@ -72,6 +72,8 @@ export const mdPlain = (md) => norm(md
   .replace(/\*\*/g, "")
   .replace(/^#+ /gm, ""));
 export { textOf, findAll, existsSync };
+/** A built page without the captions the build adds under imported images: what is left is the imported body. */
+export const withoutCaptions = (html) => html.replace(/<figcaption class="fz" data-nomd>[\s\S]*?<\/figcaption>/g, "");
 
 /**
  * The redirect page left at an old URL `from`: an immediate refresh to `to`, its canonical URL, noindex, a visible link

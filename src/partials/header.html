@@ -12,5 +12,29 @@
 <li><a class="btn sm" href="{{url:work-with-me}}"{{navcur:work-with-me}}>Work with me</a></li>
 </ul>
 </nav>
+<details class="mn">
+<summary><span class="vh">Menu</span>{{include:icon-menu}}</summary>
+<nav class="mn-p" aria-label="Menu">
+<ul class="mn-1">
+<li><a href="/?s=engineer#engineer"><span aria-hidden="true">01</span> Engineer{{include:arrow}}</a></li>
+<li><a href="{{url:founder}}"{{navcur:founder}}><span aria-hidden="true">02</span> Founder{{include:arrow}}</a></li>
+<li><a href="{{url:nephelos}}"{{navcur:nephelos}}><span aria-hidden="true">03</span> Sovereignty{{include:arrow}}</a></li>
+<li><a href="{{url:investor}}"{{navcur:investor}}><span aria-hidden="true">04</span> Investor{{include:arrow}}</a></li>
+</ul>
+<ul class="mn-2">
+<li><a href="/?s=writing#writing">Writing</a></li>
+<li><a href="{{url:about}}"{{navcur:about}}>About</a></li>
+</ul>
+<div class="mn-f">
+<a class="btn" href="{{url:work-with-me}}"{{navcur:work-with-me}}>Work with me {{include:arrow}}</a>
+<ul>
+<li><a href="mailto:{{email}}">Email</a></li>
+{{#if linkedin}}<li><a href="{{linkedinUrl}}">LinkedIn</a></li>
+{{/if}}{{#if github}}<li><a href="{{githubUrl}}">GitHub</a></li>
+{{/if}}<li><a href="{{devlogUrl}}">Hectiq Devlog</a></li>
+</ul>
+</div>
+</nav>
+</details>
 </div>
 </header>

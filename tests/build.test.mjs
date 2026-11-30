@@ -228,8 +228,8 @@ test("configured links: booking page, LinkedIn, GitHub (also in sameAs) and og:i
   const { html, tree } = page(out, "/");
   const book = findAll(tree, (n) => n.tag === "a" && textOf(n).trim() === "Book a call");
   for (const a of book) assert.equal(a.attrs.href, "https://cal.example.org/luca");
-  assert.match(html, /<a class="btn gh" href="https:\/\/www.linkedin.com\/in\/example" rel="me">LinkedIn<\/a>/);
-  assert.match(html, /<a class="btn gh" href="https:\/\/github.com\/example" rel="me">GitHub<\/a>/);
+  assert.match(html, /<a class="btn gh ln" href="https:\/\/www.linkedin.com\/in\/example" rel="me">LinkedIn<\/a>/);
+  assert.match(html, /<a class="btn gh ln" href="https:\/\/github.com\/example" rel="me">GitHub<\/a>/);
   const ld = JSON.parse(textOf(findAll(tree, (n) => n.tag === "script")[0]));
   const person = ld["@graph"].find((i) => i["@type"] === "Person");
   assert.deepEqual(person.sameAs, ["https://www.linkedin.com/in/example", "https://github.com/example", "https://hectiqgames.substack.com/"]);
