@@ -320,6 +320,7 @@ const IMG_EXT = { jpg: "image/jpeg", webp: "image/webp", avif: "image/avif" };
 export function figureFiles(id, fig = FIGURES[id]) {
   const where = `figures.json ${JSON.stringify(id)}`;
   if (!fig) throw new Error(`unknown figure ${id}`);
+  if (typeof fig.src !== "string" || !fig.src) throw new Error(`${where}: no src (the path of the image without its -<width>.jpg)`);
   if (typeof fig.alt !== "string" || !fig.alt.trim()) throw new Error(`${where}: no alt text`);
   if (fig.own !== true && !(typeof fig.credit === "string" && fig.credit.trim())) {
     throw new Error(`${where}: an image that is not our own needs a credit`);
@@ -409,7 +410,7 @@ function figureHtml(kind, arg, ctx) {
   if (kind !== "figure") return pic;
   const label = opt.fig || String(++state.n);
   const line = fig.caption ? [escHtml(fig.caption)] : [];
-  if (fig.credit) line.push(`<span class="fg-c">${line.length ? "· " : ""}${escHtml(fig.credit)}</span>`);
+  if (fig.credit) line.push(`<span class="fg-c">${escHtml(fig.credit)}</span>`);
   const cap = `<span class="fig" data-nomd>FIG ${escHtml(label)}</span>${line.length ? ` ${line.join(" ")}` : ""}`;
   const cls = ["fg", ...(files.svg ? ["sch"] : []), ...(opt.class ? opt.class.split(",") : [])].join(" ");
   return `<figure class="${cls}">${pic}<figcaption>${cap}</figcaption></figure>`;
@@ -829,16 +830,16 @@ export function labelCode(body) {
 }
 
 /**
- * The cover of an archived project page, under the date: the figure <slug>-cover of src/figures.json, when there is
- * one and the page has no images of its own at the top (ARCHIVE_NO_COVER). When the imported body already opens with
- * that image, only its credit is shown, so the image is not there twice.
+ * The credit of the cover of an archived project page, above the body: the figure <slug>-cover of src/figures.json
+ * (the card of the page on /work/hololens) is the image the imported body opens with, so only its credit is shown.
+ * Pages with their own images at the top have no cover (ARCHIVE_NO_COVER).
  */
 const ARCHIVE_NO_COVER = new Set(["mont-saint-michel"]);
 export function archiveCover(slug, body, where = slug) {
   const id = `${slug}-cover`;
   if (ARCHIVE_NO_COVER.has(slug) || !FIGURES[id]) return "";
-  if (/^\s*<figure>/.test(body)) return FIGURES[id].credit ? `<p class="art-cr">${escHtml(FIGURES[id].credit)}</p>` : "";
-  return figureHtml("figure", `${id} fig=0 class=wide,arc-c`, { where });
+  if (!/^\s*<figure>/.test(body)) throw new Error(`${where}: figures.json has ${id}, but the body does not open with its cover image`);
+  return FIGURES[id].credit ? `<p class="art-cr">${escHtml(FIGURES[id].credit)}</p>` : "";
 }
 
 /** The body of an imported page as built: figures captioned, code blocks labelled. */

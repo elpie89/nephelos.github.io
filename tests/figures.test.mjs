@@ -2,8 +2,11 @@
 // ("FIG n", unique on the page) and the credit of every image that is not Luca's own.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { buildTemp, cleanup, page, norm, PROJECTS } from "./helpers.mjs";
-import { textOf } from "../build.mjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { buildTemp, cleanup, page, norm, PROJECTS, walk, mdFile, parseCss, cascade } from "./helpers.mjs";
+import { checkImageDir } from "./images.mjs";
+import { textOf, parseHtml, FIGURES, figureFiles, archiveCover } from "../build.mjs";
 
 let out;
 before(() => {
@@ -110,20 +113,112 @@ for (const p of PROJECTS) {
   test(`${p.url}: ${want ? "the cover image credited above the body" : "no cover"}`, () => {
     const { tree } = page(out, p.url);
     const credits = [...walkUp(tree)].map(([n]) => n).filter((n) => cls(n).includes("art-cr"));
-    const covers = [...walkUp(tree)].map(([n]) => n).filter((n) => n.tag === "figure" && cls(n).includes("arc-c"));
-    assert.equal(covers.length + credits.length, want ? 1 : 0);
+    assert.equal(credits.length, want ? 1 : 0);
     if (!want) return;
-    if (credits.length) {
-      assert.match(norm(textOf(credits[0])), /^Image: HoloForge\b/);
-      const art = [...walkUp(tree)].map(([n]) => n).find((n) => cls(n).includes("art-b"));
-      const first = art.children.find((c) => typeof c !== "string");
-      assert.equal(first.tag, "figure", "the body opens with the image the credit is for");
-      return;
-    }
-    const [{ img, link }] = images(covers[0]);
-    assert.match(img.attrs.src, new RegExp(`^/assets/img/hololens/${slug}-cover-\\d+\\.jpg$`));
-    assert.equal(img.attrs.loading, undefined, "the cover is the first image: not lazy");
-    assert.ok(link, "linked to the full image");
-    assert.match(caption(covers[0]), /^FIG 0 .*HoloForge/);
+    assert.match(norm(textOf(credits[0])), /^Image: HoloForge\b/);
+    const art = [...walkUp(tree)].map(([n]) => n).find((n) => cls(n).includes("art-b"));
+    const first = art.children.find((c) => typeof c !== "string");
+    assert.equal(first.tag, "figure", "the body opens with the image the credit is for");
   });
 }
+
+test("archiveCover: a page with a cover whose body does not open with it is a build error, not a FIG 0 figure", () => {
+  assert.throws(() => archiveCover("holotour", "<p>No image first.</p>"), /holotour.*cover/);
+  assert.match(archiveCover("holotour", "<figure><img src=\"/a.jpg\" alt=\"a\"></figure>"), /^<p class="art-cr">Image: HoloForge/);
+  assert.equal(archiveCover("mont-saint-michel", "<p>text</p>"), "");
+});
+
+test("figureFiles: an entry without src is a clear build error", () => {
+  assert.throws(() => figureFiles("x", { alt: "An image", own: true }), /figures\.json "x": no src/);
+  assert.throws(() => figureFiles("x", { alt: "An image", own: true, src: 3 }), /figures\.json "x": no src/);
+});
+
+// ---------------------------------------------------------------- the files of /assets/img/
+
+const builtPages = () => [...walk(out)].filter((f) => f.endsWith(".html")).map((f) => readFileSync(f, "utf-8"));
+
+test("/assets/img/: every file used, no EXIF or XMP, static SVG, WebP and AVIF no heavier than the JPEG", () => {
+  const files = checkImageDir(out, "img", builtPages(), { variants: true });
+  for (const ext of [".jpg", ".webp", ".avif", ".svg"]) assert.ok(files.some((f) => f.endsWith(ext)), `some ${ext} files`);
+});
+
+test("a schema with a vertical version switches to it below 760 px wherever it is shown", () => {
+  const withPhone = Object.entries(FIGURES).filter(([, f]) => f.phone);
+  assert.ok(withPhone.length >= 3);
+  for (const [id, f] of withPhone) {
+    let seen = 0;
+    for (const f2 of [...walk(out)].filter((x) => x.endsWith(".html"))) {
+      const tree = parseHtml(readFileSync(f2, "utf-8"));
+      for (const [n, up] of walkUp(tree)) {
+        if (n.tag !== "img" || n.attrs.src !== f.src) continue;
+        seen++;
+        const pic = up[up.length - 1];
+        assert.equal(pic.tag, "picture", `${id} in a <picture>`);
+        const src = pic.children.find((c) => typeof c !== "string" && c.tag === "source");
+        assert.ok(src, `${id}: a <source> for the phone`);
+        assert.equal(src.attrs.media, "(max-width: 760px)", id);
+        assert.equal(src.attrs.srcset, f.phone, id);
+      }
+    }
+    assert.ok(seen > 0, `${id} is shown on a page`);
+  }
+});
+
+// ---------------------------------------------------------------- the stylesheet as built
+
+const RULES = () => parseCss(readFileSync(join(out, "assets", "site.css"), "utf-8"));
+const marginTop = (d) => (d.margin ? d.margin.split(/\s+/)[0] : undefined);
+/** The element and its ancestors, root first. */
+const chainOf = (tree, pred) => {
+  for (const [n, up] of walkUp(tree)) if (pred(n)) return [...up, n];
+  return null;
+};
+
+for (const url of ["/work/flight-simulator", "/work/luxottica", "/work/hololens", "/founder", "/nephelos"]) {
+  test(`${url}: the figure under the title keeps its space from the heading (40 px, 24 px on a phone)`, () => {
+    const { tree } = page(out, url);
+    const chain = chainOf(tree, (n) => n.tag === "figure" && cls(n).includes("cs-fig"));
+    assert.ok(chain, `${url}: a figure under the title`);
+    const rules = RULES();
+    assert.equal(cascade(rules, chain, 1440, "margin-top", { shorthand: marginTop }), "40px", "desktop");
+    assert.equal(cascade(rules, chain, 390, "margin-top", { shorthand: marginTop }), "24px", "phone");
+  });
+}
+
+test("/work/hololens: the cards of the original pages have no list dash", () => {
+  const { tree } = page(out, "/work/hololens");
+  const chain = chainOf(tree, (n) => n.tag === "li" && up1(tree, n));
+  assert.ok(chain);
+  const rules = RULES();
+  for (const w of [1440, 390]) {
+    assert.equal(cascade(rules, chain, w, "content", { pseudo: "before" }), "none", `${w}: no ::before`);
+    const pad = cascade(rules, chain, w, "padding-left", { shorthand: (d) => d.padding?.split(/\s+/)[[0, 0, 1, 1, 3][d.padding.split(/\s+/).length]] });
+    assert.ok(pad === undefined || pad === "0", `${w}: padding-left ${pad}`);
+  }
+});
+/** Is `li` a child of ul.arcs? */
+function up1(tree, li) {
+  for (const [n] of walkUp(tree)) if (n.tag === "ul" && cls(n).includes("arcs") && n.children.includes(li)) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------- captions and the markdown copies
+
+test("credits in captions: no separator in the markup, none doubled in the markdown copies", () => {
+  for (const f of [...walk(out)].filter((x) => x.endsWith(".html"))) {
+    const tree = parseHtml(readFileSync(f, "utf-8"));
+    for (const [n] of walkUp(tree)) {
+      if (cls(n).includes("fg-c")) assert.doesNotMatch(norm(textOf(n)), /^·/, `${f}: ${norm(textOf(n))}`);
+    }
+  }
+  for (const f of [...walk(out)].filter((x) => x.endsWith(".md"))) {
+    const md = readFileSync(f, "utf-8");
+    assert.doesNotMatch(md, /\. ·/, f);
+    assert.doesNotMatch(md, /FIG \d/, `${f}: FIG labels stay out of the markdown copy`);
+  }
+});
+
+test("home: the credit line of the four thumbnails names the sides in the markdown copy", () => {
+  const md = readFileSync(mdFile(out, "/"), "utf-8");
+  assert.match(md, /Engineer image: Microsoft \/ Asobo Studio · Founder image: Hectiq/);
+});
