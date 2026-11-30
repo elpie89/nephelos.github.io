@@ -4,7 +4,7 @@
 // not against the copy fixture of the site pages.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, extname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -174,9 +174,17 @@ for (const a of ARTICLES) {
       assert.equal(webp.length, 1, `${where} no WebP source`);
       const files = srcset(webp[0].attrs.srcset);
       assert.ok(files.length >= 1);
+      // the fallback of each width: the srcset candidates of the img, or its src
+      const fallback = new Map(srcset(img.attrs.srcset).map(([f, w]) => [w, f]));
+      if (!fallback.size) fallback.set(undefined, img.attrs.src);
       for (const [f, w] of files) {
         assert.match(f, /\.webp$/);
         checkCandidate(f, w, size, where);
+        // a WebP heavier than its fallback is no gain: drop the source or encode it better
+        const fb = fallback.get(w);
+        assert.ok(fb, `${where}: no fallback of the width of ${f}`);
+        const [webpBytes, fbBytes] = [f, fb].map((x) => statSync(join(out, x.slice(1))).size);
+        assert.ok(webpBytes <= fbBytes, `${where}: ${f} (${webpBytes} bytes) is larger than ${fb} (${fbBytes} bytes)`);
       }
     }
   });
