@@ -26,10 +26,14 @@ const MARKER = ".site-build";
 // U+2014 as a character, or as an HTML reference to it: &mdash; &#8212; &#x2014; (any zero padding, any case,
 // with or without the semicolon of a numeric reference)
 export const EM_DASH_RE = /\u2014|&mdash;|&#0*8212(?![0-9])|&#x0*2014(?![0-9a-f])/i;
-// An editorial note left in the copy: a bracket that opens with an all-caps marker ("[TODO ...", "[NOTE: ..."),
-// or the warning sign.
-// A markdown link whose text starts with an acronym ("[ADN forum](https://...)", in an article) is not a note.
-export const EDITORIAL_NOTE_RE = /\[[A-Z]{2,}[\s,:](?![^\]\n]*\]\()|\u26a0/;
+// An editorial note left in the copy: a bracket that opens with an all-caps word ("[TODO ...", "[FROM EDITOR: ..."),
+// a link whose text opens with a marker word ("[TODO link](/x)", "<a href="/x">NOTE: ...</a>"), or the warning sign.
+// A markdown link whose text starts with any other acronym ("[ADN forum](https://...)", in an article) is not a note.
+export const NOTE_MARKERS = ["TODO", "TBD", "TBC", "FIXME", "NOTE", "XXX", "HACK", "VERIFY"];
+const MARKER_WORD = `(?:${NOTE_MARKERS.join("|")})\\b`;
+export const EDITORIAL_NOTE_RE = new RegExp(
+  `\\[${MARKER_WORD}|<a\\b[^>]*>\\s*${MARKER_WORD}|\\[[A-Z]{2,}[\\s,:](?![^\\]\\n]*\\]\\()|\\u26a0`,
+);
 // Text files of the output: checked for the em dash and the editorial notes.
 export const TEXT_EXT = new Set([".html", ".md", ".txt", ".xml", ".css", ".svg", ".js", ".json", ".webmanifest"]);
 export const DEVLOG_URL = "https://hectiqgames.substack.com/";

@@ -50,6 +50,16 @@ test("checkOutput fails the build on an em dash, an editorial note or a placehol
     // but not a note that merely sits next to a link
     writeFileSync(join(dir, "sub", "b.md"), "[TODO fix] [link](https://e.org)");
     assert.throws(() => checkOutput(dir), /editorial note/);
+    // a link whose text starts with a marker word is a note, in markdown or in HTML
+    for (const note of ["[NOTE: verify](later)", "See [TODO link this](/about).", "[FIXME](x)", "[TBD later](/a)",
+      "[XXX check](/a)", '<a href="/about">TODO link this</a>', '<p>See <a class="x" href="/a"> FIXME</a></p>']) {
+      writeFileSync(join(dir, "sub", "b.md"), note);
+      assert.throws(() => checkOutput(dir), /editorial note/, note);
+    }
+    // an acronym or a word that merely starts with a marker is not
+    writeFileSync(join(dir, "sub", "b.md"),
+      '[ADN forum](https://e.org) [NOTES on Max](/a) [TODOS](/b) <a href="/c">ADN forum</a> <a href="/d">Notes</a> NOTE: plain text');
+    checkOutput(dir);
     rmSync(join(dir, "sub", "b.md"));
     writeFileSync(join(dir, "c.txt"), "{{left}}");
     assert.throws(() => checkOutput(dir), /placeholder/);

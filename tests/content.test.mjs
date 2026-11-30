@@ -77,8 +77,12 @@ test("no private 100.x address in the output", () => {
 });
 
 test("no editorial note in the output (a bracketed all-caps marker, the warning sign)", () => {
-  // a markdown link whose text starts with an acronym ("[ADN forum](https://...)") is not a note
-  const re = /\[[A-Z]{2,}[\s,:](?![^\]\n]*\]\()|\u26a0/;
+  // a markdown link whose text starts with an acronym ("[ADN forum](https://...)") is not a note, but a link whose text
+  // starts with a marker word ("[TODO link](...)", "<a ...>NOTE ...</a>") is
+  const marker = "(?:TODO|TBD|TBC|FIXME|NOTE|XXX|HACK|VERIFY)\\b";
+  const re = new RegExp(`\\[${marker}|<a\\b[^>]*>\\s*${marker}|\\[[A-Z]{2,}[\\s,:](?![^\\]\\n]*\\]\\()|\\u26a0`);
+  assert.ok(re.test("[TODO link this](/about)") && re.test('<a href="/about">TODO link this</a>'), "the check can fail");
+  assert.ok(!re.test("[ADN forum](https://e.org)"));
   const hits = textFiles(out).filter((f) => re.test(f.text)).map((f) => `${f.file}: ${f.text.match(re)[0]}`);
   assert.deepEqual(hits, []);
 });
