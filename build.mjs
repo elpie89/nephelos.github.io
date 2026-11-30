@@ -53,7 +53,7 @@ for (const p of PAGES) validatePagePath(p.path); // before anything is written f
  *   writing: the blog articles, src/writing/articles.json (slug, title, date YYYY-MM-DD, lang, oldPath like
  *            /2019/05/13/Name/), at /writing/<slug>
  *   archive: the project pages of the old portfolio, src/archive/projects.json (slug, title, date YYYY-MM, oldPath like
- *            /portfolio/2019-01-01-Name/, parent: the id of the case page they belong to), at /work/archive/<slug>
+ *            /portfolio/2019-01-01-Name/, parent: the id of the page they belong to), at /work/archive/<slug>
  */
 export const COLLECTIONS = {
   writing: {

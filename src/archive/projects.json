@@ -70,5 +70,45 @@
     "lang": "en",
     "oldPath": "/portfolio/2016-12-01-BGCEngineering/",
     "parent": "hololens"
+  },
+  {
+    "slug": "filter-hierarchy",
+    "title": "Filter Hierarchy",
+    "date": "2016-01",
+    "lang": "en",
+    "oldPath": "/portfolio/2016-01-03-FilterHierarchy/",
+    "parent": "about"
+  },
+  {
+    "slug": "copy-components-tool",
+    "title": "Copy Components Tool",
+    "date": "2016-01",
+    "lang": "en",
+    "oldPath": "/portfolio/2016-01-02-CopyComponents/",
+    "parent": "about"
+  },
+  {
+    "slug": "object-duplicator",
+    "title": "Object Duplicator",
+    "date": "2016-01",
+    "lang": "en",
+    "oldPath": "/portfolio/2016-01-01-ObjDuplicator/",
+    "parent": "about"
+  },
+  {
+    "slug": "vegetation-shader",
+    "title": "Vegetation Shader",
+    "date": "2015-02",
+    "lang": "en",
+    "oldPath": "/portfolio/2015-02-02-Vegetation/",
+    "parent": "about"
+  },
+  {
+    "slug": "waterfall-shader",
+    "title": "Waterfall Shader",
+    "date": "2015-02",
+    "lang": "en",
+    "oldPath": "/portfolio/2015-02-01-Waterfall/",
+    "parent": "about"
   }
 ]
