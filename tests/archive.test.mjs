@@ -10,8 +10,8 @@ import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import {
-  PROJECTS, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile, existsSync, headTag, checkRedirect,
-  redirectFile, walk,
+  PROJECTS, ARTICLES, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile, existsSync, headTag,
+  checkRedirect, redirectFile, walk,
 } from "./helpers.mjs";
 import { checkImages, checkImageDir, imageSize, isAnimatedWebp } from "./images.mjs";
 
@@ -150,6 +150,20 @@ for (const p of PROJECTS) {
     assert.equal((md.match(/^```/gm) || []).length, 2 * (p.code || 0));
   });
 }
+
+test("project and writing pages: every fenced block of the markdown copy is the text of its <pre>, unchanged", () => {
+  let blocks = 0;
+  for (const { url } of [...PROJECTS, ...ARTICLES]) {
+    const pres = findAll(page(out, url).tree, (n) => n.tag === "main")
+      .flatMap((m) => findAll(m, (n) => n.tag === "pre"))
+      .map((pre) => textOf(pre).replace(/^\n+|\s+$/g, ""));
+    const md = readFileSync(mdFile(out, url), "utf-8");
+    const fenced = [...md.matchAll(/^```[\w+-]*\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
+    assert.deepEqual(fenced, pres, url);
+    blocks += pres.length;
+  }
+  assert.ok(blocks > 0, "some pages have code blocks");
+});
 
 test("the old /portfolio/ index redirects to the HoloLens case page", () => {
   checkRedirect(out, "/portfolio/", "/work/hololens");

@@ -493,7 +493,10 @@ export function pageMarkdown(html, cfg, pagePath = "/") {
   const tree = parseHtml(html);
   const parts = [];
   for (const el of findAll(tree, (n) => n.tag === "main" || "data-md" in n.attrs)) blocksMd(el, cfg, parts);
-  return `${parts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
+  // extra blank lines are collapsed outside the code blocks only: a fenced block keeps its text as it is
+  const md = parts.join("\n\n").split(/(^```[^\n]*\n[\s\S]*?\n```$)/m)
+    .map((s, i) => (i % 2 ? s : s.replace(/\n{3,}/g, "\n\n"))).join("");
+  return `${md.trim()}\n`;
 }
 
 // ---------------------------------------------------------------- output checks
