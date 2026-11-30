@@ -46,8 +46,9 @@ optional `caption`, and either a `credit` or `"own": true`. A photo comes as `<s
 or the source width when smaller), the same widths in `.webp` and
 optionally `.avif`, plus `<stem>-full.jpg`, the full size file the figure links to. A schema is an `.svg` with its
 colors written in the file; give it a `phone` version 360 wide and it switches below 760 px. In a page,
-`{{figure:id fig=2 class=a,b}}` writes a captioned figure (FIG n, the caption, the credit), `{{picture:id}}` the bare
-image for cards and thumbnails, `{{image:id}}` the image linked to its full size, for galleries with one caption.
+`{{figure:id fig=2 class=a,b}}` writes a captioned figure (FIG n, the caption, the credit; an own image with neither
+caption nor `fig=` gets no caption), `{{picture:id}}` the bare image for cards and thumbnails, `{{image:id}}` the
+image linked to its full size, for galleries with one caption.
 Strip the metadata before adding a file: the tests fail on EXIF, XMP or files no page uses.
 
 ## Writing
