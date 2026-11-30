@@ -1,0 +1,26 @@
+# Luca Pierabella
+
+> Luca Pierabella is an engineer based in Bordeaux, France, working as an independent consultant. Since 2022 he has built the 3ds Max tools and 3D pipelines used every day by more than 100 artists in Luxottica's digital team. He co-founded the indie game studio Hectiq in 2023 and runs it as CEO; it is the company he is building for the long term. He has been a value investor with his own money for more than ten years, and since 2025 he has also invested as a business angel, in the sectors he believes in, through his holding Spiga. He runs his own infrastructure and a team of AI agents under the name Nephelos. He works by the day or by the project.
+
+Luca writes in English. Contact: hello@nephelos.com.
+
+## Work
+
+- [Luxottica: tools and 3D pipelines](https://pierabellaluca.com/work/luxottica.md): 3ds Max plugins for 100+ artists since 2022; photogrammetry, Gaussian splatting and AI pipelines.
+- [Microsoft Flight Simulator](https://pierabellaluca.com/work/flight-simulator.md): 3ds Max tools and the glTF pipeline, at Asobo Studio.
+- [HoloLens for industry](https://pierabellaluca.com/work/hololens.md): mixed-reality apps for industrial, medical and tourism clients, at Asobo Studio.
+- [Work with me](https://pierabellaluca.com/work-with-me.md): six areas of consulting, how an engagement works, how to book a call.
+
+## Founder and investor
+
+- [Hectiq and Spiga](https://pierabellaluca.com/founder.md): the game studio Luca is building for the long term (Los Pingheros, Painted Kingdoms, co-development) and Spiga, his holding.
+- [Investor](https://pierabellaluca.com/investor.md): more than ten years of value investing, and business angel investments through Spiga since 2025.
+
+## Nephelos
+
+- [Digital sovereignty, in practice](https://pierabellaluca.com/nephelos.md): own infrastructure, European providers where it matters, AI agents with data boundaries.
+
+## Optional
+
+- [About](https://pierabellaluca.com/about.md): education and career, from Asobo Studio to today.
+- [Hectiq Devlog](https://hectiqgames.substack.com/): articles by Luca on how a small studio ships games.

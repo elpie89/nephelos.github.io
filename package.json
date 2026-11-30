@@ -1,0 +1,15 @@
+{
+  "name": "pierabellaluca-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Static site of pierabellaluca.com (and nephelos.com). Zero dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test",
+    "preview": "node build.mjs && node preview.mjs"
+  }
+}

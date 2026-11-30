@@ -1,0 +1,50 @@
+# Tests, builds and publishes the site on GitHub Pages (Settings > Pages > Source: GitHub Actions).
+name: Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Test
+        run: node --test
+      - name: Build
+        run: node build.mjs
+      - name: Keep the build marker out of the artifact
+        run: rm -f dist/.site-build
+      - uses: actions/configure-pages@v6
+      # v5 leaves dotfiles out of the artifact (.nojekyll too: an Actions deployment never runs Jekyll)
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
