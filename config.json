@@ -4,7 +4,8 @@
   "bookingUrl": "https://cal.com/luca-pierabella/quick-chat",
   "linkedinUrl": "https://www.linkedin.com/in/luca-pierabella-93308413/",
   "githubUrl": "https://github.com/elpie89",
-  "ogImage": "",
+  "ogImage": "/assets/og/og-home.png",
+  "ogImageAlt": "Luca Pierabella, engineer, founder and private investor. I build tools people use every day.",
   "flags": {
     "italianByOrigin": true,
     "writingNephelosSoon": true

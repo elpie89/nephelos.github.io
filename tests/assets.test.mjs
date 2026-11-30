@@ -139,7 +139,7 @@ function checkMark(svg, size, where) {
   assert.equal(svg.attrs.class, "mk", where);
   assert.equal(svg.attrs.width, String(size), where);
   assert.equal(svg.attrs.height, String(size), where);
-  assert.equal(svg.attrs.viewBox, "0 0 24 24", where);
+  assert.equal(svg.attrs.viewbox, "0 0 24 24", where); // the parser lowercases attribute names
   assert.equal(svg.attrs["aria-hidden"], "true", where);
   assert.equal(svg.attrs.focusable, "false", where);
   const paths = findAll(svg, (n) => n.tag === "path");

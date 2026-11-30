@@ -9,7 +9,7 @@
 //   sitemap.xml         the HTML pages only (no .md)
 //   robots.txt          every crawler allowed, plus the Sitemap line
 //   CNAME, .nojekyll    for GitHub Pages: the host of siteUrl, and an empty file that turns Jekyll off
-//   assets/             CSS, fonts, favicon
+//   assets/             CSS, fonts, favicon, share images (og/)
 //
 // Template syntax (src/*.html): {{name}} (a variable of the page), {{include:partial}}, {{url:pageId}},
 // {{navcur:pageId}} (aria-current on the current page) and {{#if flag}}...{{/if}} (no nesting).
@@ -60,6 +60,34 @@ function httpsUrl(key, value, { allowEmpty = true } = {}) {
   return u.href;
 }
 
+/** A share image: a path on the site (an image put in src/assets/) made absolute, or an absolute https URL. */
+function shareImageUrl(key, value, siteUrl) {
+  const og = String(value || "");
+  if (og.startsWith("/") && !og.startsWith("//")) return httpsUrl(key, siteUrl + og);
+  return httpsUrl(key, og);
+}
+
+/**
+ * The share image of a page: its own ogImage (pages.json) or the site default, with its alt text and, for a PNG of
+ * src/assets, its size. A site image that is not in src/assets fails the build.
+ */
+function shareImage(page, cfg) {
+  const url = page.ogImage ? shareImageUrl(`pages.json ${page.id}.ogImage`, page.ogImage, cfg.siteUrl) : cfg.ogImage;
+  const img = { url, alt: url ? String(page.ogImageAlt || cfg.ogImageAlt || "") : "", width: 0, height: 0 };
+  if (!url || !url.startsWith(`${cfg.siteUrl}/`)) return img;
+  const path = decodeURIComponent(new URL(url).pathname);
+  const file = join(SRC, path.slice(1));
+  if (!path.startsWith("/assets/") || path.includes("..") || !existsSync(file)) {
+    throw new Error(`share image ${path} (page ${page.id}) is not a file of src/assets`);
+  }
+  const buf = readFileSync(file);
+  if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47 && buf.toString("latin1", 12, 16) === "IHDR") {
+    img.width = buf.readUInt32BE(16);
+    img.height = buf.readUInt32BE(20);
+  }
+  return img;
+}
+
 /** Normalised configuration: config.json (or the object/file given), checked. */
 export function loadConfig(config) {
   const raw = typeof config === "object" && config !== null
@@ -78,10 +106,8 @@ export function loadConfig(config) {
   cfg.bookingUrl = httpsUrl("bookingUrl", String(cfg.bookingUrl || ""));
   cfg.linkedinUrl = httpsUrl("linkedinUrl", String(cfg.linkedinUrl || ""));
   cfg.githubUrl = httpsUrl("githubUrl", String(cfg.githubUrl || ""));
-  const og = String(cfg.ogImage || "");
-  // a path on the site (an image put in src/assets/) or an absolute https URL
-  if (og.startsWith("/") && !og.startsWith("//")) cfg.ogImage = cfg.siteUrl + og;
-  else cfg.ogImage = httpsUrl("ogImage", og);
+  cfg.ogImage = shareImageUrl("ogImage", cfg.ogImage, cfg.siteUrl);
+  cfg.ogImageAlt = String(cfg.ogImageAlt || "");
   for (const flag of ["italianByOrigin", "writingNephelosSoon"]) {
     cfg.flags[flag] = cfg.flags[flag] !== false;
   }
@@ -445,11 +471,11 @@ function writeSite(out, cfg) {
     ...cfg.flags,
     linkedin: Boolean(cfg.linkedinUrl),
     github: Boolean(cfg.githubUrl),
-    ogImage: Boolean(cfg.ogImage),
   };
   for (const page of PAGES) {
     const where = `pages/${page.file}`;
     const canonical = cfg.siteUrl + page.path;
+    const og = shareImage(page, cfg);
     const vars = {
       h1: escHtml(page.h1),
       title: escHtml(page.title),
@@ -461,12 +487,16 @@ function writeSite(out, cfg) {
       linkedinUrl: escHtml(cfg.linkedinUrl),
       githubUrl: escHtml(cfg.githubUrl),
       devlogUrl: DEVLOG_URL,
-      ogImage: escHtml(cfg.ogImage),
-      twitterCard: cfg.ogImage ? "summary_large_image" : "summary",
+      ogImage: escHtml(og.url),
+      ogImageAlt: escHtml(og.alt),
+      ogImageWidth: String(og.width),
+      ogImageHeight: String(og.height),
+      twitterCard: og.url ? "summary_large_image" : "summary",
       brand: brandHtml(page),
       jsonld: jsonLdTags(page, cfg),
     };
-    const ctx = { page, where, flags, vars };
+    const pageFlags = { ...flags, ogImage: Boolean(og.url), ogImageSize: Boolean(og.width), ogImageAlt: Boolean(og.alt) };
+    const ctx = { page, where, flags: pageFlags, vars };
     const content = readFileSync(join(SRC, "pages", page.file), "utf-8").replace(/\n$/, "");
     vars.body = render(content, ctx);
     const html = render(layout, ctx);

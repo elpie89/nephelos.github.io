@@ -32,7 +32,7 @@ main:focus{outline:none}
 .brand b{font-weight:600;font-size:16px;letter-spacing:-.01em}
 .brand small{font:10.5px var(--mono);color:var(--mu);letter-spacing:.04em}
 .brand .nw{font:600 13px var(--mono);letter-spacing:.32em}
-.mk{flex:none}.mk .mk-d{fill:var(--ac)}
+.mk{flex:none}
 .nv-l{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
 .nv-l a{text-decoration:none;font-size:13.5px;color:var(--mu);transition:color .15s}
 .nv-l a:hover,.nv-l a[aria-current=page]{color:var(--fg)}
