@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildTemp, cleanup, page, norm, PROJECTS, walk, mdFile, parseCss, cascade } from "./helpers.mjs";
 import { checkImageDir } from "./images.mjs";
-import { textOf, parseHtml, FIGURES, figureFiles, archiveCover } from "../build.mjs";
+import { textOf, parseHtml, FIGURES, figureFiles, archiveCover, highlightCode } from "../build.mjs";
 
 let out;
 before(() => {
@@ -65,7 +65,9 @@ function checkPage(url, want) {
     assert.equal(figures.length, want.figures, `${url}: figures`);
     assert.equal(imgs.length, want.images, `${url}: images of /assets/img/`);
   }
-  const labels = figures.map((f) => /^FIG ([\w.]+)/.exec(caption(f))?.[1]);
+  // a figure of Luca's own image with nothing to say has no caption (the portrait); a third-party image still needs one
+  const captioned = figures.filter((f) => f.children.some((c) => typeof c !== "string" && c.tag === "figcaption"));
+  const labels = captioned.map((f) => /^FIG ([\w.]+)/.exec(caption(f))?.[1]);
   assert.ok(labels.every(Boolean), `${url}: every figure has a FIG caption: ${labels}`);
   assert.equal(new Set(labels).size, labels.length, `${url}: FIG labels are unique: ${labels}`);
   const pageText = norm(textOf(m));
@@ -215,6 +217,61 @@ test("credits in captions: no separator in the markup, none doubled in the markd
     const md = readFileSync(f, "utf-8");
     assert.doesNotMatch(md, /\. ·/, f);
     assert.doesNotMatch(md, /FIG \d/, `${f}: FIG labels stay out of the markdown copy`);
+  }
+});
+
+// ---------------------------------------------------------------- code blocks colored at build time
+
+test("highlightCode: keywords, strings, comments and numbers as classed spans, the text unchanged", () => {
+  const py = highlightCode("python", "import os # a &lt;note&gt;\nx = &quot;a#b&quot; + 'c' + 12");
+  assert.match(py, /<span class="tk-k">import<\/span> os <span class="tk-c"># a &lt;note&gt;<\/span>/);
+  assert.match(py, /<span class="tk-s">"a#b"<\/span>/);
+  assert.match(py, /<span class="tk-s">'c'<\/span>/);
+  assert.match(py, /<span class="tk-n">12<\/span>/);
+  assert.match(highlightCode("maxscript", "fn f x = (local y = 1) -- done"), /^<span class="tk-k">fn<\/span>.*<span class="tk-c">-- done<\/span>$/);
+  assert.match(highlightCode("batch", "set P=%localappdata%\\x\nREM note"), /<span class="tk-k">set<\/span> P=<span class="tk-v">%localappdata%<\/span>.*<span class="tk-c">REM note<\/span>/s);
+  assert.match(highlightCode("c", "float a = 1.5; // b\n/* c */"), /<span class="tk-k">float<\/span>.*<span class="tk-c">\/\/ b<\/span>\n<span class="tk-c">\/\* c \*\/<\/span>/);
+  assert.equal(highlightCode("cobol", "a &lt; b"), "a &lt; b", "unknown languages are left as they are");
+  for (const [lang, src] of [["python", "a = 'x' # y\nimport z"], ["c", "int a; // b"], ["batch", "echo %a%"]]) {
+    assert.equal(textOf(parseHtml(`<code>${highlightCode(lang, src)}</code>`)), textOf(parseHtml(`<code>${src}</code>`)), lang);
+  }
+});
+
+test("/writing/tool-development-in-3ds-max: code blocks colored, the markdown copy keeps plain fenced code", () => {
+  const { tree } = page(out, "/writing/tool-development-in-3ds-max");
+  const codes = [...walkUp(tree)].map(([n]) => n).filter((n) => n.tag === "code" && /language-/.test(n.attrs.class || ""));
+  assert.equal(codes.length, 6);
+  const spans = codes.flatMap((c) => [...walkUp(c)].map(([n]) => n).filter((n) => n.tag === "span"));
+  for (const k of ["tk-k", "tk-s", "tk-c"]) assert.ok(spans.some((s) => cls(s).includes(k)), k);
+  assert.ok(spans.every((s) => Object.keys(s.attrs).join() === "class"), "spans carry a class only");
+  const md = readFileSync(mdFile(out, "/writing/tool-development-in-3ds-max"), "utf-8");
+  assert.ok(!md.includes("tk-"), "no markup in the markdown copy");
+  assert.match(md, /```python\nimport MaxPlus as mp\n/);
+});
+
+test("README: an Images section explains where the files go and how a page places them", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf-8");
+  const m = /\n## Images\n([\s\S]*?)(\n## |$)/.exec(readme);
+  assert.ok(m, "a ## Images section");
+  for (const s of ["src/assets/img/", "src/figures.json", "-full.jpg", "{{figure:", "{{picture:", "{{image:", "360"]) {
+    assert.ok(m[1].includes(s), `Images section mentions ${s}`);
+  }
+});
+
+test("the portrait: Luca's own photo, a figure with no caption and no credit on / and /about", () => {
+  assert.equal(FIGURES["luca-portrait"].own, true);
+  assert.equal(FIGURES["luca-portrait"].credit, undefined);
+  assert.equal(FIGURES["luca-portrait"].caption, undefined);
+  for (const url of ["/", "/about"]) {
+    const { tree } = page(out, url);
+    const portrait = images(main(tree)).filter((i) => i.img.attrs.src.includes("/luca-portrait-"));
+    assert.equal(portrait.length, 1, url);
+    const { fig, link } = portrait[0];
+    assert.ok(fig && cls(fig).includes("fg"), `${url}: the portrait keeps its figure (layout of .ab and .abp)`);
+    assert.ok(link, `${url}: the portrait links to its full size file`);
+    assert.ok(!fig.children.some((c) => typeof c !== "string" && c.tag === "figcaption"), `${url}: no caption`);
+    assert.doesNotMatch(norm(textOf(main(tree))), /\bPhoto:/, `${url}: no photo credit`);
+    assert.doesNotMatch(readFileSync(mdFile(out, url), "utf-8"), /\bPhoto:/, `${url}: no photo credit in the markdown copy`);
   }
 });
 

@@ -38,6 +38,19 @@ regex per line).
 
 A share image given as a site path must be a file under `src/assets/`, or the build fails.
 
+## Images
+
+The images of the pages live in `src/assets/img/<group>/` (one folder per page or topic). Each one is listed in
+`src/figures.json` under an id, with its `src` (for a photo the path without the width, for a schema the `.svg` path), an `alt` text, an
+optional `caption`, and either a `credit` or `"own": true`. A photo comes as `<stem>-<width>.jpg` (720 and 1440 wide,
+or the source width when smaller), the same widths in `.webp` and
+optionally `.avif`, plus `<stem>-full.jpg`, the full size file the figure links to. A schema is an `.svg` with its
+colors written in the file; give it a `phone` version 360 wide and it switches below 760 px. In a page,
+`{{figure:id fig=2 class=a,b}}` writes a captioned figure (FIG n, the caption, the credit; an own image with neither
+caption nor `fig=` gets no caption), `{{picture:id}}` the bare image for cards and thumbnails, `{{image:id}}` the
+image linked to its full size, for galleries with one caption.
+Strip the metadata before adding a file: the tests fail on EXIF, XMP or files no page uses.
+
 ## Writing
 
 The articles imported from the old blog live in `src/writing/`: `articles.json` lists them (slug, title, date,
