@@ -74,9 +74,10 @@ export const mdPlain = (md) => norm(md
 export { textOf, findAll, existsSync };
 /**
  * A built page without what the build adds to an imported body: the captions and layout classes of its figures, and
- * the language header of its code blocks. What is left is the imported body.
+ * the language header and the colors of its code blocks. What is left is the imported body.
  */
 export const withoutCaptions = (html) => html
+  .replace(/<span class="tk-[a-z]">([^<]*)<\/span>/g, "$1")
   .replace(/<figcaption class="fz" data-nomd>[\s\S]*?<\/figcaption>/g, "")
   .replace(/<figure class="fg (?:col|wide|pair)">/g, "<figure>")
   .replace(/<div class="cb"><span class="cb-h" aria-hidden="true">[\w+-]+<\/span>/g, "")

@@ -227,6 +227,12 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
 .cb{margin:0 0 24px;background:var(--s1);border:1px solid var(--ln2);border-radius:10px;overflow:hidden}
 .cb-h{display:block;padding:7px 16px;border-bottom:1px solid var(--ln);font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .art-b .cb pre{margin:0;border:0;border-radius:0;background:none}
+/* the colors of code, set at build time: keyword, string, comment, number, variable */
+.tk-k{color:#9DB8F5}
+.tk-s{color:#B9D79A}
+.tk-c{color:#7D848F;font-style:italic}
+.tk-n{color:#E8B67F}
+.tk-v{color:#DDA6CC}
 .toc{position:sticky;top:88px;margin-top:150px;padding-left:18px;border-left:1px solid var(--ln)}
 .toc .fig{display:block;margin-bottom:12px}
 .toc li+li{margin-top:10px}

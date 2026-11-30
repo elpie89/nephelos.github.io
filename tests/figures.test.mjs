@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildTemp, cleanup, page, norm, PROJECTS, walk, mdFile, parseCss, cascade } from "./helpers.mjs";
 import { checkImageDir } from "./images.mjs";
-import { textOf, parseHtml, FIGURES, figureFiles, archiveCover } from "../build.mjs";
+import { textOf, parseHtml, FIGURES, figureFiles, archiveCover, highlightCode } from "../build.mjs";
 
 let out;
 before(() => {
@@ -216,6 +216,35 @@ test("credits in captions: no separator in the markup, none doubled in the markd
     assert.doesNotMatch(md, /\. ·/, f);
     assert.doesNotMatch(md, /FIG \d/, `${f}: FIG labels stay out of the markdown copy`);
   }
+});
+
+// ---------------------------------------------------------------- code blocks colored at build time
+
+test("highlightCode: keywords, strings, comments and numbers as classed spans, the text unchanged", () => {
+  const py = highlightCode("python", "import os # a &lt;note&gt;\nx = &quot;a#b&quot; + 'c' + 12");
+  assert.match(py, /<span class="tk-k">import<\/span> os <span class="tk-c"># a &lt;note&gt;<\/span>/);
+  assert.match(py, /<span class="tk-s">"a#b"<\/span>/);
+  assert.match(py, /<span class="tk-s">'c'<\/span>/);
+  assert.match(py, /<span class="tk-n">12<\/span>/);
+  assert.match(highlightCode("maxscript", "fn f x = (local y = 1) -- done"), /^<span class="tk-k">fn<\/span>.*<span class="tk-c">-- done<\/span>$/);
+  assert.match(highlightCode("batch", "set P=%localappdata%\\x\nREM note"), /<span class="tk-k">set<\/span> P=<span class="tk-v">%localappdata%<\/span>.*<span class="tk-c">REM note<\/span>/s);
+  assert.match(highlightCode("c", "float a = 1.5; // b\n/* c */"), /<span class="tk-k">float<\/span>.*<span class="tk-c">\/\/ b<\/span>\n<span class="tk-c">\/\* c \*\/<\/span>/);
+  assert.equal(highlightCode("cobol", "a &lt; b"), "a &lt; b", "unknown languages are left as they are");
+  for (const [lang, src] of [["python", "a = 'x' # y\nimport z"], ["c", "int a; // b"], ["batch", "echo %a%"]]) {
+    assert.equal(textOf(parseHtml(`<code>${highlightCode(lang, src)}</code>`)), textOf(parseHtml(`<code>${src}</code>`)), lang);
+  }
+});
+
+test("/writing/tool-development-in-3ds-max: code blocks colored, the markdown copy keeps plain fenced code", () => {
+  const { tree } = page(out, "/writing/tool-development-in-3ds-max");
+  const codes = [...walkUp(tree)].map(([n]) => n).filter((n) => n.tag === "code" && /language-/.test(n.attrs.class || ""));
+  assert.equal(codes.length, 6);
+  const spans = codes.flatMap((c) => [...walkUp(c)].map(([n]) => n).filter((n) => n.tag === "span"));
+  for (const k of ["tk-k", "tk-s", "tk-c"]) assert.ok(spans.some((s) => cls(s).includes(k)), k);
+  assert.ok(spans.every((s) => Object.keys(s.attrs).join() === "class"), "spans carry a class only");
+  const md = readFileSync(mdFile(out, "/writing/tool-development-in-3ds-max"), "utf-8");
+  assert.ok(!md.includes("tk-"), "no markup in the markdown copy");
+  assert.match(md, /```python\nimport MaxPlus as mp\n/);
 });
 
 test("README: an Images section explains where the files go and how a page places them", () => {

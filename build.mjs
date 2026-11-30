@@ -822,11 +822,57 @@ export function captionFigures(body) {
   });
 }
 
-/** Code blocks of an imported body with a header naming their language (language-x class), for the eye only. */
+/** Code blocks of an imported body with a header naming their language (language-x class), for the eye only, and
+ *  their text colored by highlightCode. */
 export function labelCode(body) {
-  return body.replace(/<pre><code class="language-([\w+-]+)">((?:(?!<\/pre>)[\s\S])*)<\/pre>/g,
-    (m, lang, rest) => `<div class="cb"><span class="cb-h" aria-hidden="true">${lang}</span>`
-      + `<pre><code class="language-${lang}">${rest}</pre></div>`);
+  return body.replace(/<pre><code class="language-([\w+-]+)">((?:(?!<\/code>)[\s\S])*)<\/code><\/pre>/g,
+    (m, lang, code) => `<div class="cb"><span class="cb-h" aria-hidden="true">${lang}</span>`
+      + `<pre><code class="language-${lang}">${highlightCode(lang, code)}</code></pre></div>`);
+}
+
+// A minimal tokenizer for the languages of the imported code blocks: one regex per language whose groups are, in
+// order, comment, string, variable, word (a keyword when listed) and number. No script runs in the page: the colors
+// are classes of site.css.
+const words = (s, flags = "") => ({ set: new Set(s.split(" ")), ci: flags === "i" });
+const CODE_LANGS = {
+  python: {
+    re: /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\0)|([A-Za-z_]\w*)|(\b\d+(?:\.\d+)?\b)/g,
+    kw: words("import from as def class return if elif else for while in not and or is None True False try except finally with pass break continue lambda yield global print"),
+  },
+  c: {
+    re: /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*")|(#\w+)|([A-Za-z_]\w*)|(\b\d+(?:\.\d+)?f?\b)/g,
+    kw: words("Shader Properties SubShader Pass Tags LOD Blend ZWrite Cull Lighting Fallback CGPROGRAM ENDCG struct float float2 float3 float4 float4x4 half half2 half3 half4 fixed fixed2 fixed3 fixed4 int void return if else for while sampler2D uniform inout out in const Range Vector Color 2D"),
+  },
+  maxscript: {
+    re: /(--[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*")|(#\w+)|([A-Za-z_]\w*)|(\b\d+(?:\.\d+)?\b)/g,
+    kw: words("fn function if then else for in do while local global return true false undefined ok and or not case of struct rollout on try catch", "i"),
+  },
+  batch: {
+    re: /(^[ \t]*(?:REM\b|::)[^\n]*)|("[^"\n]*")|(%[^%\s]+%)|([A-Za-z_]\w*)|(\0)/gim,
+    kw: words("set echo if else for in do call goto exit mklink cd start not exist pause", "i"),
+  },
+};
+const TOKEN_CLASS = ["tk-c", "tk-s", "tk-v", null, "tk-n"];
+// only what the text of an element must escape, so the imported code keeps its source form
+const escCode = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** The HTML text of a code block in `lang` with its comments, strings, variables, keywords and numbers wrapped in
+ *  <span class="tk-…">. Languages without rules are returned as they are. */
+export function highlightCode(lang, html) {
+  const rules = CODE_LANGS[lang];
+  if (!rules) return html;
+  const text = decode(html);
+  let out = "";
+  let at = 0;
+  for (const m of text.matchAll(rules.re)) {
+    const g = m.slice(1).findIndex((x) => x !== undefined);
+    let c = TOKEN_CLASS[g];
+    if (g === 3) c = rules.kw.set.has(rules.kw.ci ? m[0].toLowerCase() : m[0]) ? "tk-k" : null;
+    if (!c) continue;
+    out += escCode(text.slice(at, m.index)) + `<span class="${c}">${escCode(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return out + escCode(text.slice(at));
 }
 
 /**
