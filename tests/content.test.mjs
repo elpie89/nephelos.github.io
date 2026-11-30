@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  PAGES, CONFIG, buildTemp, cleanup, textFiles, walk, page, findAll, resolveInternal, htmlPath, existsSync,
+  PAGES, ARTICLES, REDIRECTS, CONFIG, buildTemp, cleanup, textFiles, walk, page, findAll, resolveInternal, htmlPath,
+  existsSync, redirectFile, parseHtmlFile,
 } from "./helpers.mjs";
 
 let out;
@@ -14,6 +15,10 @@ before(() => {
   out = buildTemp();
 });
 after(cleanup);
+
+/** Every built HTML page: the site pages, the imported articles and the redirect pages of the old blog URLs. */
+const builtPages = () => [...PAGES, ...ARTICLES].map((p) => ({ url: p.url, tree: page(out, p.url).tree }))
+  .concat(REDIRECTS.map((r) => ({ url: r.from, tree: parseHtmlFile(redirectFile(out, r.from)) })));
 
 const EMAIL = "hello@nephelos.com";
 const PRIVATE_ADDRESS = /\b100\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/;
@@ -32,6 +37,13 @@ const ALLOWED_HOSTS = [
   "openfontlicense.org", // font licence texts
   "scripts.sil.org", // font licence texts
 ];
+// Hosts named by the imported articles of the old blog (their links, and URLs written in their text): allowed in
+// the article files only (writing/<slug>.html and writing/<slug>.md).
+const ARTICLE_HOSTS = [
+  "forums.autodesk.com", "tech-artists.org", "help.autodesk.com", "cgreminders.tumblr.com", "knowledge.autodesk.com",
+  "www.valvesoftware.com", "bitbucket.org", "svn.companyname.com",
+];
+const isArticleFile = (file) => /^writing\/[a-z0-9-]+\.(html|md)$/.test(file.split("\\").join("/"));
 
 /** Every host named by an absolute URL (http, https, or protocol-relative in an attribute or a link) in `text`. */
 function urlHosts(text) {
@@ -65,7 +77,8 @@ test("no private 100.x address in the output", () => {
 });
 
 test("no editorial note in the output (a bracketed all-caps marker, the warning sign)", () => {
-  const re = /\[[A-Z]{2,}[\s,:]|\u26a0/;
+  // a markdown link whose text starts with an acronym ("[ADN forum](https://...)") is not a note
+  const re = /\[[A-Z]{2,}[\s,:](?![^\]\n]*\]\()|\u26a0/;
   const hits = textFiles(out).filter((f) => re.test(f.text)).map((f) => `${f.file}: ${f.text.match(re)[0]}`);
   assert.deepEqual(hits, []);
 });
@@ -81,7 +94,8 @@ test("every absolute URL of the output names an allowed host, and no subdomain o
   for (const f of ["llms.txt", "sitemap.xml", "robots.txt", "index.html", "index.md"]) assert.ok(files.some((x) => x.file === f), f);
   const bad = [];
   for (const f of files) {
-    for (const h of urlHosts(f.text)) if (!ALLOWED_HOSTS.includes(h)) bad.push(`${f.file}: ${h}`);
+    const allowed = isArticleFile(f.file) ? [...ALLOWED_HOSTS, ...ARTICLE_HOSTS] : ALLOWED_HOSTS;
+    for (const h of urlHosts(f.text)) if (!allowed.includes(h)) bad.push(`${f.file}: ${h}`);
     if (SUBDOMAIN.test(f.text)) bad.push(`${f.file}: ${f.text.match(SUBDOMAIN)[0]}`);
   }
   assert.deepEqual(bad, []);
@@ -120,8 +134,10 @@ const isCanonicalPath = (ref) => {
 
 test("every internal link, stylesheet, icon and font resolves to a built file", () => {
   const broken = [];
-  for (const p of PAGES) {
-    const { tree } = page(out, p.url);
+  const pages = builtPages();
+  assert.equal(pages.length, PAGES.length + 2 * ARTICLES.length + 1);
+  for (const p of pages) {
+    const { tree } = p;
     for (const n of findAll(tree, (x) => x.attrs && (x.attrs.href !== undefined || x.attrs.src !== undefined))) {
       let ref = n.attrs.href ?? n.attrs.src;
       // an absolute link to the site itself is checked like an internal one
@@ -170,8 +186,8 @@ test("absolute links of the markdown copies and of llms.txt point to built pages
 
 test("no external resources at runtime: stylesheets, scripts, images, fonts and icons are local", () => {
   const external = [];
-  for (const p of PAGES) {
-    const { tree } = page(out, p.url);
+  for (const p of builtPages()) {
+    const { tree } = p;
     for (const n of findAll(tree, (x) => ["link", "script", "img", "iframe", "source", "video", "audio"].includes(x.tag))) {
       const ref = n.attrs.src ?? (n.tag === "link" && n.attrs.rel !== "canonical" ? n.attrs.href : undefined);
       if (ref && /^(https?:)?\/\//.test(ref)) external.push(`${p.url}: <${n.tag}> ${ref}`);
@@ -183,8 +199,8 @@ test("no external resources at runtime: stylesheets, scripts, images, fonts and 
 });
 
 test("mailto links only ever write to the contact address", () => {
-  for (const p of PAGES) {
-    const { tree } = page(out, p.url);
+  for (const p of builtPages()) {
+    const { tree } = p;
     for (const a of findAll(tree, (n) => n.tag === "a" && /^mailto:/.test(n.attrs.href || ""))) {
       assert.match(a.attrs.href, /^mailto:hello@nephelos\.com(\?subject=[\w%.-]+)?$/);
     }

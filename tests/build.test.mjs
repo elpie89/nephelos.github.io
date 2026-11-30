@@ -44,9 +44,12 @@ test("checkOutput fails the build on an em dash, an editorial note or a placehol
       writeFileSync(join(dir, "sub", "b.md"), note);
       assert.throws(() => checkOutput(dir), /editorial note/, note);
     }
-    // ordinary brackets are fine: markdown links, a capitalised word, a single capital
-    writeFileSync(join(dir, "sub", "b.md"), "[Selected work](https://example.org) [A] [AI] [Case 01]");
+    // ordinary brackets are fine: markdown links (an acronym first too), a capitalised word, a single capital
+    writeFileSync(join(dir, "sub", "b.md"), "[Selected work](https://example.org) [A] [AI] [Case 01] [ADN forum](https://e.org)");
     checkOutput(dir);
+    // but not a note that merely sits next to a link
+    writeFileSync(join(dir, "sub", "b.md"), "[TODO fix] [link](https://e.org)");
+    assert.throws(() => checkOutput(dir), /editorial note/);
     rmSync(join(dir, "sub", "b.md"));
     writeFileSync(join(dir, "c.txt"), "{{left}}");
     assert.throws(() => checkOutput(dir), /placeholder/);
@@ -169,6 +172,18 @@ test("no ogImage configured: no share image on pages without their own, a small 
 
 test("a site-relative ogImage must be a file of src/assets", () => {
   assert.throws(() => buildTemp({ ogImage: "/assets/og/missing.png" }), /missing\.png/);
+  // a file of src/ that exists but is outside assets/ is refused too
+  assert.throws(() => buildTemp({ ogImage: "/pages.json" }), /pages\.json .*not a file of src\/assets/);
+  assert.throws(() => buildTemp({ ogImage: "/layout.html" }), /not a file of src\/assets/);
+});
+
+test("og:image:alt and twitter:image:alt are HTML-escaped", () => {
+  const out = buildTemp({ ogImageAlt: `Luca's "site" <c> & more` });
+  const html = page(out, "/").html;
+  const esc = "Luca&#39;s &quot;site&quot; &lt;c&gt; &amp; more";
+  assert.ok(html.includes(`<meta property="og:image:alt" content="${esc}">`), "og:image:alt");
+  assert.ok(html.includes(`<meta name="twitter:image:alt" content="${esc}">`), "twitter:image:alt");
+  assert.ok(!html.includes("<c>"));
 });
 
 test("empty links: Book a call writes an email; no LinkedIn or GitHub link and no sameAs for them", () => {
@@ -244,6 +259,15 @@ test("a failed build leaves the previous output untouched", () => {
   const before = readFileSync(htmlPath(out, "/"), "utf-8");
   assert.throws(() => build({ out, config: { ...CONFIG, email: "" } }), /email/);
   assert.equal(readFileSync(htmlPath(out, "/"), "utf-8"), before);
+});
+
+test("markdown conversion: code blocks, inline code, images and tables", () => {
+  const html = '<main><p>Run <code>a_b *c*</code> now.</p><pre><code class="language-python">\nif x:\n    print("a &lt; b")\n</code></pre>'
+    + '<figure><picture><source type="image/webp" srcset="/i.webp"><img src="/i.jpg" alt="An [image]" width="2" height="1"></picture></figure>'
+    + '<table><thead><tr><th> </th><th class="c">SDK</th></tr></thead><tbody><tr><td>c++</td><td class="c">yes | no</td></tr></tbody></table></main>';
+  assert.equal(pageMarkdown(html, { siteUrl: "https://e.org" }, "/p"),
+    "Run `a_b *c*` now.\n\n```python\nif x:\n    print(\"a < b\")\n```\n\n![An \\[image\\]](https://e.org/i.jpg)\n\n"
+    + "| | SDK |\n| --- | --- |\n| c++ | yes \\| no |\n");
 });
 
 test("markdown conversion: headings, lists, links made absolute, skipped chrome", () => {

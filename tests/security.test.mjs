@@ -2,7 +2,9 @@
 // in the pages that the policy would block: no inline style, no script but JSON-LD data blocks, no event handlers.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { PAGES, buildTemp, cleanup, page, findAll, headTag } from "./helpers.mjs";
+import { readFileSync } from "node:fs";
+import { parseHtml } from "../build.mjs";
+import { PAGES, ARTICLES, REDIRECTS, buildTemp, cleanup, page, findAll, headTag, redirectFile } from "./helpers.mjs";
 
 let out;
 before(() => {
@@ -19,7 +21,19 @@ const CSP = [
   "form-action 'none'",
 ];
 
-for (const p of PAGES) {
+// every built HTML page: the site pages, the imported articles and the redirect pages of the old URLs
+const ALL = [...PAGES, ...ARTICLES].map((p) => ({ url: p.url, load: () => page(out, p.url) }))
+  .concat(REDIRECTS.map((r) => ({ url: r.from, load: () => {
+    const html = readFileSync(redirectFile(out, r.from), "utf-8");
+    return { html, tree: parseHtml(html) };
+  } })));
+
+test("the CSP checks cover the site pages, the articles and the redirect pages", () => {
+  assert.equal(ALL.length, PAGES.length + 2 * ARTICLES.length + 1);
+});
+
+for (const p of ALL) {
+  const page = () => p.load();
   test(`${p.url}: CSP meta with exactly the site's directives, before any resource`, () => {
     const { html, tree } = page(out, p.url);
     const csp = findAll(tree, (n) => n.tag === "meta" && (n.attrs["http-equiv"] || "").toLowerCase() === "content-security-policy");
