@@ -218,6 +218,15 @@ test("credits in captions: no separator in the markup, none doubled in the markd
   }
 });
 
+test("README: an Images section explains where the files go and how a page places them", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf-8");
+  const m = /\n## Images\n([\s\S]*?)(\n## |$)/.exec(readme);
+  assert.ok(m, "a ## Images section");
+  for (const s of ["src/assets/img/", "src/figures.json", "-full.jpg", "{{figure:", "{{picture:", "{{image:", "360"]) {
+    assert.ok(m[1].includes(s), `Images section mentions ${s}`);
+  }
+});
+
 test("home: the credit line of the four thumbnails names the sides in the markdown copy", () => {
   const md = readFileSync(mdFile(out, "/"), "utf-8");
   assert.match(md, /Engineer image: Microsoft \/ Asobo Studio · Founder image: Hectiq/);
