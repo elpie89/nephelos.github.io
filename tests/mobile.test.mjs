@@ -180,21 +180,23 @@ test("home: each case shows title, Result and Read the case; Problem and What I 
   }
 });
 
-test("home: Writing shows four articles, then the older ones in a <details> with their count", () => {
+test("home: Writing shows three articles as cards, then the older ones in a <details> with their count", () => {
   const { tree } = page(out, "/");
   const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "writing")[0];
+  const cards = byClass(sec, "ocs");
+  assert.equal(cards.length, 1);
+  assert.equal(tag(cards[0], "li").length, 3);
   const lists = byClass(sec, "ow");
-  assert.equal(lists.length, 2);
-  assert.equal(tag(lists[0], "li").length, 4);
+  assert.equal(lists.length, 1);
   const det = tag(sec, "details");
   assert.equal(det.length, 1);
   assert.ok(classes(det[0]).includes("dt"));
-  assert.equal(summaryText(det[0]), `Show ${ARTICLES.length - 4} older articles`);
-  assert.equal(tag(det[0], "li").length, ARTICLES.length - 4);
-  assert.equal(lists[1].attrs.start, "5");
+  assert.equal(summaryText(det[0]), `Show ${ARTICLES.length - 3} older articles`);
+  assert.equal(tag(det[0], "li").length, ARTICLES.length - 3);
+  assert.equal(lists[0].attrs.start, "4");
   const md = readFileSync(mdFile(out, "/"), "utf-8");
   assert.ok(!md.includes("older articles") && !md.includes("Problem and what I did"), "summaries stay out of the markdown");
-  assert.ok(md.includes(`5. [`), "the second list goes on numbering at 5");
+  assert.ok(md.includes(`4. [`), "the second list goes on numbering at 4");
 });
 
 // ---------------------------------------------------------------- case pages

@@ -72,8 +72,15 @@ export const mdPlain = (md) => norm(md
   .replace(/\*\*/g, "")
   .replace(/^#+ /gm, ""));
 export { textOf, findAll, existsSync };
-/** A built page without the captions the build adds under imported images: what is left is the imported body. */
-export const withoutCaptions = (html) => html.replace(/<figcaption class="fz" data-nomd>[\s\S]*?<\/figcaption>/g, "");
+/**
+ * A built page without what the build adds to an imported body: the captions and layout classes of its figures, and
+ * the language header of its code blocks. What is left is the imported body.
+ */
+export const withoutCaptions = (html) => html
+  .replace(/<figcaption class="fz" data-nomd>[\s\S]*?<\/figcaption>/g, "")
+  .replace(/<figure class="fg (?:col|wide|pair)">/g, "<figure>")
+  .replace(/<div class="cb"><span class="cb-h" aria-hidden="true">[\w+-]+<\/span>/g, "")
+  .replace(/<\/pre><\/div>/g, "</pre>");
 
 /**
  * The redirect page left at an old URL `from`: an immediate refresh to `to`, its canonical URL, noindex, a visible link
