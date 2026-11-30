@@ -1,10 +1,9 @@
 # Tests, builds and publishes the site on GitHub Pages (Settings > Pages > Source: GitHub Actions).
-# Every job is guarded by the server URL: other forges that also read .github/workflows never run it.
 name: Pages
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +15,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,7 +37,6 @@ jobs:
           path: dist
 
   deploy:
-    if: github.server_url == 'https://github.com'
     needs: build
     runs-on: ubuntu-latest
     permissions:

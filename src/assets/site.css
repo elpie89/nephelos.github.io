@@ -3,7 +3,7 @@
 @font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url("/assets/fonts/geist-mono-latin.woff2") format("woff2")}
 
 :root{--bg:#08090A;--s1:#0F1011;--s2:#141517;--ln:#1E1F22;--ln2:#2A2C30;--fg:#F7F8F8;--mu:#8A8F98;
- /* the design's --dim (#5E626A) is below WCAG AA for text: raised to 4.9:1 and above */
+ /* --dim is lighter than #5E626A to keep text at WCAG AA contrast (4.9:1 and above) */
  --dim:#80858E;--ac:#3DD68C;--acs:rgba(61,214,140,.12);
  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
  --mono:"Geist Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;

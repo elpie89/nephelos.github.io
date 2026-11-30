@@ -116,7 +116,7 @@ test("config: defaults, validation and the Book a call fallback", () => {
   assert.equal(loadConfig({ ...CONFIG, ogImage: "/assets/og.png" }).ogImage, "https://pierabellaluca.com/assets/og.png");
 });
 
-test("the pages of the build are the nine of the approved table", () => {
+test("the pages of the build are the nine of the page table", () => {
   assert.deepEqual(PAGES.map((p) => p.path), ["/", "/work/luxottica", "/work/flight-simulator", "/work/hololens", "/founder",
     "/nephelos", "/investor", "/work-with-me", "/about"]);
 });

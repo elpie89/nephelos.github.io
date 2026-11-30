@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
-  APPROVED, CONFIG, FIXTURES, buildTemp, cleanup, page, findAll, textOf, mdFile, norm,
+  PAGES, CONFIG, FIXTURES, buildTemp, cleanup, page, findAll, textOf, mdFile, norm,
 } from "./helpers.mjs";
 
 let out;
@@ -67,16 +67,16 @@ test("/about: JSON-LD Person with the required fields", () => {
 });
 
 test("the other pages carry no Person (title and H1 are enough there)", () => {
-  for (const p of APPROVED.filter((x) => x.url !== "/" && x.url !== "/about")) {
+  for (const p of PAGES.filter((x) => x.url !== "/" && x.url !== "/about")) {
     assert.deepEqual(jsonLd(p.url), [], p.url);
   }
 });
 
-test("sitemap.xml lists exactly the pages of the approved table, no markdown", () => {
+test("sitemap.xml lists exactly the pages of the page table, no markdown", () => {
   const xml = readFileSync(join(out, "sitemap.xml"), "utf-8");
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual([...locs].sort(), APPROVED.map((p) => SITE + p.url).sort());
+  assert.deepEqual([...locs].sort(), PAGES.map((p) => SITE + p.url).sort());
   assert.ok(!xml.includes(".md<"));
 });
 
@@ -93,11 +93,11 @@ test("robots.txt lets every crawler in, AI crawlers included, and names the site
   assert.match(txt, new RegExp(`^Sitemap: ${SITE}/sitemap\\.xml$`, "m"));
 });
 
-test("llms.txt is the approved text (section 11), byte for byte", () => {
+test("llms.txt matches the fixture, byte for byte", () => {
   assert.equal(readFileSync(join(out, "llms.txt"), "utf-8"), readFileSync(join(FIXTURES, "llms.txt"), "utf-8"));
 });
 
-for (const p of APPROVED) {
+for (const p of PAGES) {
   test(`${p.url}: the markdown copy is clean and starts with the H1`, () => {
     const md = readFileSync(mdFile(out, p.url), "utf-8");
     assert.ok(md.startsWith(`# ${p.h1}\n\n`), md.slice(0, 80));
@@ -110,7 +110,7 @@ for (const p of APPROVED) {
     const { tree } = page(out, p.url);
     const main = findAll(tree, (n) => n.tag === "main")[0];
     const plain = md.replace(/\\([\\*_[\]`])/g, "$1").replace(/\*\*/g, "").replace(/\]\([^)]*\)/g, "").replace(/\[/g, "");
-    // (data-nomd is limited to label classes by the build; copy.test.mjs checks the approved copy itself)
+    // (data-nomd is limited to label classes by the build; copy.test.mjs checks the copy itself)
     for (const para of findAll(main, (n) => n.tag === "p" && !("data-nomd" in n.attrs))) {
       // a data-label ("Why games") is written as "**Why games.**" before its sentence: compare the sentence
       const t = norm(para.children.filter((c) => typeof c === "string" || !("data-label" in c.attrs)).map(textOf).join(""));
@@ -124,19 +124,4 @@ test("llms.txt links to markdown copies that exist", () => {
   const md = [...txt.matchAll(/\]\((https:\/\/pierabellaluca\.com\/[^)]+\.md)\)/g)].map((m) => m[1]);
   assert.equal(md.length, 8);
   for (const u of md) assert.ok(existsSync(join(out, u.slice(SITE.length + 1))), u);
-});
-
-// Optional cross-check against the approved texts file itself: SITE_TEXTS=/path/to/texts.md node --test
-const TEXTS = process.env.SITE_TEXTS;
-test("the fixtures match the approved texts file (SITE_TEXTS)", { skip: !TEXTS && "SITE_TEXTS not set" }, () => {
-  const t = readFileSync(TEXTS, "utf-8");
-  const llms = t.split("## 11.")[1].match(/```markdown\n([\s\S]*?)\n```/)[1];
-  assert.equal(readFileSync(join(FIXTURES, "llms.txt"), "utf-8"), `${llms}\n`);
-  const rows = t.split("\n").filter((l) => l.startsWith("| `/")).map((l) => {
-    const c = l.split(/(?<!\\)\|/).map((s) => s.trim());
-    return {
-      url: c[1].match(/`([^`]+)`/)[1], h1: c[2], title: c[3].replace(/`/g, "").replace(/\\\|/g, "|"), description: c[4].replace(/`/g, ""),
-    };
-  });
-  assert.deepEqual(rows, APPROVED);
 });

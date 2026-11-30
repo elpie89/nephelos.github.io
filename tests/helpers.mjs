@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { build, parseHtml, findAll, textOf, TEXT_EXT } from "../build.mjs";
 
 export const FIXTURES = fileURLToPath(new URL("./fixtures/", import.meta.url));
-export const APPROVED = JSON.parse(readFileSync(join(FIXTURES, "approved-pages.json"), "utf-8"));
+export const PAGES = JSON.parse(readFileSync(join(FIXTURES, "pages.json"), "utf-8"));
 export const CONFIG = JSON.parse(readFileSync(fileURLToPath(new URL("../config.json", import.meta.url)), "utf-8"));
 
 const dirs = [];

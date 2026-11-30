@@ -1,5 +1,5 @@
 {
-  "_note": "Approved copy, verbatim from the approved texts (sections 1-10), per page in reading order (H1s are checked against approved-pages.json). Every page also ends with `footer`. Each string must appear in the page's visible text and in its markdown copy, in this order. SITE_TEXTS=/path/to/approved-texts.md node --test checks that every string is in the approved file.",
+  "_note": "Expected copy of each page, in reading order (H1s are checked against pages.json). Every page also ends with `footer`. Each string must appear in the page's visible text and in its markdown copy, in this order.",
   "footer": [
     "Let's talk.",
     "Tell me about the pipeline, the workflow, the system, or the game. I answer every message myself.",

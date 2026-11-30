@@ -2,7 +2,7 @@
 // in the pages that the policy would block: no inline style, no script but JSON-LD data blocks, no event handlers.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { APPROVED, buildTemp, cleanup, page, findAll, headTag } from "./helpers.mjs";
+import { PAGES, buildTemp, cleanup, page, findAll, headTag } from "./helpers.mjs";
 
 let out;
 before(() => {
@@ -19,7 +19,7 @@ const CSP = [
   "form-action 'none'",
 ];
 
-for (const p of APPROVED) {
+for (const p of PAGES) {
   test(`${p.url}: CSP meta with exactly the site's directives, before any resource`, () => {
     const { html, tree } = page(out, p.url);
     const csp = findAll(tree, (n) => n.tag === "meta" && (n.attrs["http-equiv"] || "").toLowerCase() === "content-security-policy");

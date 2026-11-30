@@ -1,9 +1,9 @@
-// node --test   Every page of the approved page table: present, meta, one H1, head tags, headings, no JS.
+// node --test   Every page of the page table: present, meta, one H1, head tags, headings, no JS.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join, relative, sep } from "node:path";
 import {
-  APPROVED, CONFIG, buildTemp, cleanup, page, all, norm, textOf, headTag, findAll, existsSync, htmlPath, mdFile, walk,
+  PAGES, CONFIG, buildTemp, cleanup, page, all, norm, textOf, headTag, findAll, existsSync, htmlPath, mdFile, walk,
 } from "./helpers.mjs";
 
 let out;
@@ -13,36 +13,35 @@ before(() => {
 after(cleanup);
 
 const SITE = CONFIG.siteUrl;
-// Approved descriptions over the 155-character limit: reported as todo (the copy is approved verbatim, so the
-// fix is a shorter approved text, not an edit here). Remove the entry once the text is shortened.
+// Descriptions over the 155-character limit, reported as todo until they are shortened.
 const KNOWN_LONG_DESCRIPTIONS = {
-  "/work/luxottica": "the approved description is 165 characters: needs a shorter approved text",
+  "/work/luxottica": "description is 165 characters, over the 155 limit",
 };
 
-test("the approved page table has the nine pages", () => {
-  assert.equal(APPROVED.length, 9);
+test("the page table has the nine pages", () => {
+  assert.equal(PAGES.length, 9);
 });
 
 test("GitHub Pages layout: every non-root page is <path>.html, no page directory with an index.html", () => {
   const files = [...walk(out)].map((f) => relative(out, f).split(sep).join("/"));
   const html = files.filter((f) => f.endsWith(".html")).sort();
-  assert.deepEqual(html, APPROVED.map((p) => (p.url === "/" ? "index.html" : `${p.url.slice(1)}.html`)).sort());
+  assert.deepEqual(html, PAGES.map((p) => (p.url === "/" ? "index.html" : `${p.url.slice(1)}.html`)).sort());
   assert.deepEqual(files.filter((f) => f.endsWith("/index.html") || f.endsWith("/index.md")), [], "no <path>/index.*");
   assert.ok(files.includes("about.html") && files.includes("work/luxottica.html") && files.includes("index.html"));
   assert.ok(files.includes("about.md") && files.includes("work/luxottica.md") && files.includes("index.md"));
   // no directory named like a page: GitHub Pages would answer /about with a 301 to /about/
-  for (const p of APPROVED.filter((x) => x.url !== "/")) {
+  for (const p of PAGES.filter((x) => x.url !== "/")) {
     assert.ok(!existsSync(join(out, p.url.slice(1))), `${p.url} is a directory`);
   }
 });
 
-for (const p of APPROVED) {
+for (const p of PAGES) {
   test(`${p.url}: page and markdown copy are built`, () => {
     assert.ok(existsSync(htmlPath(out, p.url)), `missing ${htmlPath(out, p.url)}`);
     assert.ok(existsSync(mdFile(out, p.url)), `missing ${mdFile(out, p.url)}`);
   });
 
-  test(`${p.url}: title equals the approved one and fits 60 characters`, () => {
+  test(`${p.url}: title equals the expected one and fits 60 characters`, () => {
     const { tree } = page(out, p.url);
     const titles = all(tree, "title");
     assert.equal(titles.length, 1);
@@ -50,7 +49,7 @@ for (const p of APPROVED) {
     assert.ok(p.title.length <= 60, `${p.title.length} chars`);
   });
 
-  test(`${p.url}: description equals the approved one`, () => {
+  test(`${p.url}: description equals the expected one`, () => {
     const { tree } = page(out, p.url);
     const d = headTag(tree, "meta", "name", "description");
     assert.equal(d.length, 1);
@@ -61,7 +60,7 @@ for (const p of APPROVED) {
     assert.ok(p.description.length <= 155, `${p.description.length} chars`);
   });
 
-  test(`${p.url}: exactly one H1, equal to the approved one`, () => {
+  test(`${p.url}: exactly one H1, equal to the expected one`, () => {
     const { tree } = page(out, p.url);
     const h1 = all(tree, "h1");
     assert.equal(h1.length, 1, `${h1.length} h1 elements`);
@@ -139,6 +138,6 @@ test("the home page has every section, each linking to its page", () => {
     assert.ok(ids.includes(id), `section #${id} missing`);
   }
   const hrefs = new Set(findAll(tree, (n) => n.tag === "a").map((n) => n.attrs.href));
-  for (const p of APPROVED.filter((x) => x.url !== "/")) assert.ok(hrefs.has(p.url), `no link to ${p.url}`);
+  for (const p of PAGES.filter((x) => x.url !== "/")) assert.ok(hrefs.has(p.url), `no link to ${p.url}`);
   assert.ok(hrefs.has("https://hectiqgames.substack.com/"), "Writing links the Hectiq Devlog");
 });

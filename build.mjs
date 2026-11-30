@@ -263,8 +263,7 @@ export function textOf(node) {
   return node.children.map(textOf).join("");
 }
 
-// data-nomd keeps a label out of the markdown copy. Only labels may carry it (a span or p with one of these classes),
-// so an approved paragraph can never be dropped from the copy by mistake.
+// data-nomd keeps a label out of the markdown copy. Only a span or p with one of these classes may carry it.
 export const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp"];
 function noMd(n) {
   if (!("data-nomd" in n.attrs)) return false;

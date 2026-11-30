@@ -1,12 +1,12 @@
 // node --test   What may never reach the output: em dash, private addresses, hosts outside the allowlist, other
-// emails, editorial notes, external resources, dead internal links. Private terms come from SITE_FORBIDDEN.
+// emails, editorial notes, external resources, dead internal links.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  APPROVED, CONFIG, buildTemp, cleanup, textFiles, walk, page, findAll, resolveInternal, htmlPath, existsSync,
+  PAGES, CONFIG, buildTemp, cleanup, textFiles, walk, page, findAll, resolveInternal, htmlPath, existsSync,
 } from "./helpers.mjs";
 
 let out;
@@ -87,11 +87,11 @@ test("every absolute URL of the output names an allowed host, and no subdomain o
   assert.deepEqual(bad, []);
 });
 
-// Optional: SITE_FORBIDDEN=/path/to/terms.txt node --test   (one case-insensitive regex per line, # comments allowed)
-const FORBIDDEN_FILE = process.env.SITE_FORBIDDEN;
-test("no term of the SITE_FORBIDDEN list in the output", { skip: !FORBIDDEN_FILE && "SITE_FORBIDDEN not set" }, () => {
-  const terms = readFileSync(FORBIDDEN_FILE, "utf-8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  assert.ok(terms.length > 0, "the SITE_FORBIDDEN file lists no term");
+// Optional: BLOCKLIST=/path/to/terms.txt node --test   (one case-insensitive regex per line, # comments allowed)
+const BLOCKLIST = process.env.BLOCKLIST;
+test("no term of the BLOCKLIST file in the output", { skip: !BLOCKLIST && "BLOCKLIST not set" }, () => {
+  const terms = readFileSync(BLOCKLIST, "utf-8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  assert.ok(terms.length > 0, "the BLOCKLIST file lists no term");
   const hits = [];
   for (const t of terms) {
     const re = new RegExp(t, "i");
@@ -120,7 +120,7 @@ const isCanonicalPath = (ref) => {
 
 test("every internal link, stylesheet, icon and font resolves to a built file", () => {
   const broken = [];
-  for (const p of APPROVED) {
+  for (const p of PAGES) {
     const { tree } = page(out, p.url);
     for (const n of findAll(tree, (x) => x.attrs && (x.attrs.href !== undefined || x.attrs.src !== undefined))) {
       let ref = n.attrs.href ?? n.attrs.src;
@@ -170,7 +170,7 @@ test("absolute links of the markdown copies and of llms.txt point to built pages
 
 test("no external resources at runtime: stylesheets, scripts, images, fonts and icons are local", () => {
   const external = [];
-  for (const p of APPROVED) {
+  for (const p of PAGES) {
     const { tree } = page(out, p.url);
     for (const n of findAll(tree, (x) => ["link", "script", "img", "iframe", "source", "video", "audio"].includes(x.tag))) {
       const ref = n.attrs.src ?? (n.tag === "link" && n.attrs.rel !== "canonical" ? n.attrs.href : undefined);
@@ -183,7 +183,7 @@ test("no external resources at runtime: stylesheets, scripts, images, fonts and 
 });
 
 test("mailto links only ever write to the contact address", () => {
-  for (const p of APPROVED) {
+  for (const p of PAGES) {
     const { tree } = page(out, p.url);
     for (const a of findAll(tree, (n) => n.tag === "a" && /^mailto:/.test(n.attrs.href || ""))) {
       assert.match(a.attrs.href, /^mailto:hello@nephelos\.com(\?subject=[\w%.-]+)?$/);

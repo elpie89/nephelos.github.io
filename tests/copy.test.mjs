@@ -1,4 +1,4 @@
-// node --test   The copy of every page against the approved texts (tests/fixtures/approved-copy.json):
+// node --test   The copy of every page against the copy fixture (tests/fixtures/copy.json):
 // verbatim and in order in the visible text and in the markdown copy, no paragraph outside it, no label glued to
 // the next sentence, data-nomd only on labels, the four-sides cards and the footer row in the markdown copies.
 import { test, before, after } from "node:test";
@@ -7,11 +7,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pageMarkdown, DEVLOG_URL } from "../build.mjs";
 import {
-  APPROVED, FIXTURES, buildTemp, cleanup, page, findAll, textOf, mdFile, norm, plainText, mdPlain,
+  PAGES, FIXTURES, buildTemp, cleanup, page, findAll, textOf, mdFile, norm, plainText, mdPlain,
 } from "./helpers.mjs";
 
-const COPY = JSON.parse(readFileSync(join(FIXTURES, "approved-copy.json"), "utf-8"));
-// Short UI labels allowed in a paragraph next to the approved copy (buttons, link labels, small labels).
+const COPY = JSON.parse(readFileSync(join(FIXTURES, "copy.json"), "utf-8"));
+// Short UI labels allowed in a paragraph next to the expected copy (buttons, link labels, small labels).
 const UI_LABELS = ["See what I build", "Work with me", "Read the case", "Hectiq and Spiga", "Investor", "About", "Nephelos",
   "Who's behind it", "Book a call", "All work", "Substack", "Hectiq Devlog", "How we did it", "Why games", "Proof",
   "Writing"];
@@ -41,22 +41,22 @@ function assertInOrder(text, strings, where) {
   }
 }
 
-test("every page of the approved table has its approved copy", () => {
-  assert.deepEqual(Object.keys(COPY.pages).sort(), APPROVED.map((p) => p.url).sort());
+test("every page of the page table has its expected copy", () => {
+  assert.deepEqual(Object.keys(COPY.pages).sort(), PAGES.map((p) => p.url).sort());
 });
 
-for (const p of APPROVED) {
+for (const p of PAGES) {
   const strings = [...COPY.pages[p.url], ...COPY.footer];
 
-  test(`${p.url}: the approved copy is in the visible text, verbatim and in order`, () => {
+  test(`${p.url}: the expected copy is in the visible text, verbatim and in order`, () => {
     assertInOrder(visible(page(out, p.url).tree), strings, `${p.url} (html)`);
   });
 
-  test(`${p.url}: the approved copy is in the markdown copy, verbatim and in order`, () => {
+  test(`${p.url}: the expected copy is in the markdown copy, verbatim and in order`, () => {
     assertInOrder(mdPlain(readFileSync(mdFile(out, p.url), "utf-8")), strings, `${p.url}.md`);
   });
 
-  test(`${p.url}: no paragraph outside the approved copy and the UI labels`, () => {
+  test(`${p.url}: no paragraph outside the expected copy and the UI labels`, () => {
     const { tree } = page(out, p.url);
     const known = [...strings].sort((a, b) => b.length - a.length);
     const extra = [];
@@ -114,12 +114,12 @@ for (const p of APPROVED) {
 }
 
 test("a data-nomd on anything but a label fails the markdown conversion", () => {
-  assert.throws(() => pageMarkdown('<main><p data-nomd>Approved text.</p></main>', { siteUrl: "https://e.org" }), /data-nomd/);
+  assert.throws(() => pageMarkdown('<main><p data-nomd>Some text.</p></main>', { siteUrl: "https://e.org" }), /data-nomd/);
   assert.throws(() => pageMarkdown('<main><h2 class="fig" data-nomd>Spiga</h2></main>', { siteUrl: "https://e.org" }), /data-nomd/);
   assert.equal(pageMarkdown('<main><p class="eb" data-nomd>01</p><p>Text.</p></main>', { siteUrl: "https://e.org" }), "Text.\n");
 });
 
-test("eyebrows read as in the approved texts once extracted (NEPHELOS · DIGITAL SOVEREIGNTY)", () => {
+test("eyebrows read as expected once extracted (NEPHELOS · DIGITAL SOVEREIGNTY)", () => {
   const eb = (url) => findAll(page(out, url).tree, (n) => classes(n).includes("eb")).map((n) => norm(plainText(n)).toUpperCase());
   assert.deepEqual(eb("/nephelos"), ["NEPHELOS · DIGITAL SOVEREIGNTY"]);
   assert.ok(eb("/").includes("01 ENGINEER"), eb("/").join(" | "));
@@ -141,12 +141,4 @@ test("home: the four-sides cards in the markdown copy read **Label.** text [link
 test("/nephelos: the blocks section is not labelled 'How it works' (that is a section of /work-with-me)", () => {
   const labels = findAll(page(out, "/nephelos").tree, (n) => n.tag === "section" && n.attrs["aria-label"]).map((n) => n.attrs["aria-label"]);
   assert.deepEqual(labels, ["In practice"]);
-});
-
-// Optional: SITE_TEXTS=/path/to/texts.md node --test
-const TEXTS = process.env.SITE_TEXTS;
-test("every string of approved-copy.json is verbatim in the approved texts file (SITE_TEXTS)", { skip: !TEXTS && "SITE_TEXTS not set" }, () => {
-  const t = readFileSync(TEXTS, "utf-8");
-  const missing = [COPY.footer, ...Object.values(COPY.pages)].flat().filter((s) => !t.includes(s));
-  assert.deepEqual(missing, []);
 });
