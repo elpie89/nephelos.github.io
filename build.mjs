@@ -378,8 +378,10 @@ function noMd(n) {
   return true;
 }
 // A <summary> is the toggle of a folded block ("Show 7 older articles"): the markdown copy keeps the content only.
+// The Older/Newer/All writing links at the end of an article (nav.an) are site navigation, not part of the article.
+const isArticleNav = (n) => n.tag === "nav" && (n.attrs.class || "").split(/\s+/).includes("an");
 const skipMd = (n) => typeof n !== "string"
-  && (n.tag === "svg" || n.tag === "script" || n.tag === "style" || n.tag === "summary" || noMd(n)
+  && (n.tag === "svg" || n.tag === "script" || n.tag === "style" || n.tag === "summary" || isArticleNav(n) || noMd(n)
     || n.attrs["aria-hidden"] === "true");
 const mdEscape = (s) => s.replace(/([\\*_[\]`])/g, "\\$1");
 
@@ -608,8 +610,10 @@ export function captionFigures(body) {
     const src = /\ssrc="([^"]+)"/.exec(imgs[0][0]);
     const alt = /\salt="([^"]*)"/.exec(imgs[0][0]);
     if (!src) return m;
-    const label = alt && alt[1] ? ` aria-label="Full size: ${alt[1]}"` : "";
-    const cap = alt && alt[1] ? `<span aria-hidden="true">${alt[1]}</span> ` : "";
+    // the alt is attribute text: decoded, then escaped again for the caption text and the link label
+    const text = alt && alt[1] ? escHtml(decode(alt[1])) : "";
+    const label = text ? ` aria-label="Full size: ${text}"` : "";
+    const cap = text ? `<span aria-hidden="true">${text}</span> ` : "";
     return `<figure>${inner}<figcaption class="fz" data-nomd>${cap}<a href="${src[1]}"${label}>Full size</a></figcaption></figure>`;
   });
 }

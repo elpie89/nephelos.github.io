@@ -240,10 +240,13 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
 /* phone-only parts: the header menu, the folded blocks' toggles, the image captions */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .mn,.fz{display:none}
-/* Folded blocks (.dt): closed on small screens, always open on desktop, where their toggle is hidden */
-@media (min-width:1041px){
- .dt>summary{display:none}
- .dt::details-content{content-visibility:visible;display:contents}
+/* Folded blocks (.dt): closed on small screens, always open on desktop, where their toggle is hidden. A browser
+   without ::details-content keeps the toggle, so the content can still be opened. */
+@media (width > 1040px){
+ @supports selector(::details-content){
+  .dt>summary{display:none}
+  .dt::details-content{content-visibility:visible;display:contents}
+ }
  .pdr-d{display:contents}
 }
 
@@ -259,8 +262,9 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
  .mn[open]>summary{background:var(--s2)}
  .mn .ic-c,.mn[open] .ic-o{display:none}
  .mn[open] .ic-c{display:block}
- .mn-p{position:absolute;top:100%;left:0;right:0;height:calc(100vh - 57px);height:calc(100dvh - 57px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:8px 40px 24px;background:var(--bg)}
+ .mn-p{position:absolute;top:100%;left:0;right:0;height:calc(100vh - 56px);height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:8px 40px 24px;background:var(--bg)}
  html:has(.mn[open]){overflow:hidden}
+ .hd:has(.mn[open]){background:var(--bg)}
  .mn-1 a{display:flex;align-items:center;gap:14px;min-height:56px;border-bottom:1px solid var(--ln);text-decoration:none;font-size:22px;font-weight:500;letter-spacing:-.02em}
  .mn-1 a span{width:22px;font:12px var(--mono);letter-spacing:0;color:var(--dim)}
  .mn-1 a .ar{margin-left:auto;color:var(--dim)}
@@ -307,6 +311,9 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
  .w{padding:0 20px}
  .hd-r{padding-right:12px}
  .brand b{font-size:15px}
+ .brand small{font-size:12px}
+ .btn{font-size:15px}
+ .lk{min-height:44px}
  .mn-p{padding:8px 20px 24px}
  .hero{padding:32px 0 36px}.hero.sub,.nh{padding:32px 0 36px}
  h1{font-size:32px}.cs h1,.art h1{font-size:28px;line-height:1.1}
@@ -330,6 +337,9 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
  .fc em{grid-area:a;margin:0;padding:0;font-size:0}
  .sec{padding:48px 0}
  .hero+.sec{padding-top:32px;border-top:0}
+ /* one rule, not two: the last row of the four sides and the Nephelos hero already draw it */
+ .st2+.sec{border-top:0}
+ .nh+.sec .nbs{border-top:0}
  .lux,.sm-c{padding:20px}
  .lux h3,.sm-c h3{font-size:21px;line-height:1.2;margin-bottom:14px}
  .two,.hq,.inv,.also{grid-template-columns:1fr;gap:24px}
@@ -356,13 +366,13 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
  .cs{padding:24px 0 56px}
  .cs-t p{font-size:17px}
  .cs-fig{margin:24px -20px 0}.cs-fig img{border-radius:0}
- .nx{flex-direction:column;align-items:flex-start}.nx b{font-size:20px}
+ .nx{flex-direction:column;align-items:flex-start}.nx b{font-size:20px;flex:1 1 0;min-width:0}
  .ow a{flex-wrap:wrap}.ow time{width:auto}.ow span{flex-basis:100%;order:2}
  .ow-m>summary{border-top:0}
  .art-s{padding-top:24px;padding-bottom:56px}.art-b{font-size:16px;line-height:1.65}
  /* imported images, tables and code: full width; tables and code scroll sideways, faded on the right */
  .art-b figure{margin:24px -20px}
- .art-b figure img{border-radius:0}
+ .art-b figure img{border-radius:0;margin-inline:auto}
  .fz{padding:8px 20px 0}
  .art-b table{margin:0 -20px 20px;width:calc(100% + 40px);border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:14px;border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
  .art-b table::before{content:"Scroll \2192";content:"Scroll \2192" / "";position:sticky;left:0;display:block;padding:8px 20px 6px;font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   PAGES, ARTICLES, PROJECTS, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile,
 } from "./helpers.mjs";
+import { captionFigures } from "../build.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const CSS = readFileSync(join(ROOT, "src", "assets", "site.css"), "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -104,9 +105,55 @@ test("css: below 1040 px the header stays sticky, the desktop nav folds into the
 });
 
 test("css: the folded parts open on desktop (::details-content) and close below 1040 px", () => {
-  const desk = mediaBlock("(min-width:1041px)");
-  assert.match(desk, /\.dt::details-content\{[^}]*content-visibility:visible/);
-  assert.match(declsOf(desk, ".dt>summary"), /display:none/);
+  const desk = mediaBlock("(width > 1040px)");
+  const sup = "@supports selector(::details-content){";
+  const at = desk.indexOf(sup);
+  assert.ok(at >= 0, "the desktop rules that need ::details-content sit in an @supports block");
+  let depth = 0;
+  let end = -1;
+  for (let i = at + sup.length - 1; i < desk.length; i++) {
+    depth += desk[i] === "{" ? 1 : desk[i] === "}" ? -1 : 0;
+    if (!depth) { end = i; break; }
+  }
+  const inside = desk.slice(at + sup.length, end);
+  const outside = desk.slice(0, at) + desk.slice(end + 1);
+  assert.match(inside, /\.dt::details-content\{[^}]*content-visibility:visible/);
+  assert.match(declsOf(inside, ".dt>summary"), /display:none/);
+  // without ::details-content the toggle must stay visible, or the folded content could never be opened
+  const hides = [...CSS.matchAll(/\.dt>summary\{display:none\}/g)].length;
+  assert.equal(hides, 1, "the toggle is hidden in one place only");
+  assert.ok(!/\.dt>summary\{display:none/.test(outside));
+  assert.ok(!/details-content/.test(outside));
+});
+
+test("css: the desktop and tablet queries meet at 1040 px with no gap for fractional widths", () => {
+  assert.ok(!CSS.includes("min-width:1041px"), "no min-width:1041px (a 1040.5 px window would match neither)");
+  assert.ok(CSS.includes("@media (width > 1040px){"));
+  assert.ok(CSS.includes("@media (max-width:1040px){"));
+});
+
+test("css: the open menu reaches the bottom of the screen under an opaque 56 px header", () => {
+  const tablet = mediaBlock("(max-width:1040px)");
+  const d = declsOf(tablet, ".mn-p");
+  assert.match(d, /height:calc\(100vh - 56px\)/);
+  assert.match(d, /height:calc\(100dvh - 56px\)/);
+  assert.ok(!/57px/.test(d));
+  assert.match(declsOf(tablet, ".hd:has(.mn[open])"), /background:var\(--bg\)/);
+});
+
+test("css: phone sizes, tap targets and borders", () => {
+  const phone = mediaBlock("(max-width:760px)");
+  assert.match(declsOf(phone, ".btn"), /font-size:15px/, "15 px buttons");
+  const small = /font-size:(\d+(?:\.\d+)?)px/.exec(declsOf(phone, ".brand small"));
+  assert.ok(small && +small[1] >= 12, "the brand line at least 12 px");
+  assert.match(declsOf(phone, ".art-b figure img"), /margin-inline:auto/, "narrow images centred");
+  assert.match(declsOf(phone, ".nx b"), /min-width:0/, "the next case arrow stays beside its title");
+  assert.match(declsOf(phone, ".nx b"), /flex:1 1 0/);
+  assert.match(declsOf(phone, ".st2+.sec"), /border-top:0/, "one rule under the four sides");
+  assert.match(declsOf(phone, ".nh+.sec .nbs"), /border-top:0/, "one rule under the Nephelos hero");
+  assert.match(declsOf(phone, ".lk"), /min-height:44px/, "44 px links");
+  // desktop keeps its borders
+  assert.ok(!/\.st2\+\.sec|\.nh\+\.sec \.nbs/.test(topLevel()));
 });
 
 test("css: lists in article and archive bodies get the green dash of the case pages", () => {
@@ -182,6 +229,23 @@ ARTICLES.forEach((a, i) => {
     if (older) assert.ok(older.text.includes(ARTICLES[i + 1].title));
     assert.ok(links.some((l) => l.text === "All writing" && l.href === "/#writing"));
   });
+});
+
+test("article markdown copies leave out the Older, Newer and All writing links", () => {
+  for (const a of ARTICLES) {
+    const md = readFileSync(mdFile(out, a.url), "utf-8");
+    for (const w of ["All writing", "Older", "Newer"]) assert.ok(!md.includes(w), `${a.url}.md: ${w}`);
+  }
+});
+
+test("image captions: the alt text is escaped once in the caption and the link label", () => {
+  const body = `<figure><img src="/a.png" alt="A &lt;b&gt; &amp; &quot;c&quot; < d"></figure>`;
+  const out2 = captionFigures(body);
+  const cap = /<figcaption[^>]*>([\s\S]*)<\/figcaption>/.exec(out2)[1];
+  assert.ok(!/<b>|< d/.test(cap), cap);
+  assert.ok(cap.includes("A &lt;b&gt; &amp; &quot;c&quot; &lt; d"), cap);
+  assert.ok(!cap.includes("&amp;lt;") && !cap.includes("&amp;amp;"), "not escaped twice");
+  assert.ok(cap.includes(`aria-label="Full size: A &lt;b&gt; &amp; &quot;c&quot; &lt; d"`), cap);
 });
 
 test("archive pages have no Older/Newer links", () => {
