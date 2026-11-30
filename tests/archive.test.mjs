@@ -6,14 +6,14 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import {
   PROJECTS, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile, existsSync, headTag, checkRedirect,
-  redirectFile,
+  redirectFile, walk,
 } from "./helpers.mjs";
-import { checkImages, checkImageDir } from "./images.mjs";
+import { checkImages, checkImageDir, imageSize, isAnimatedWebp } from "./images.mjs";
 
 let out;
 before(() => {
@@ -178,6 +178,22 @@ test("/work/flight-simulator links its original project notes", () => {
 test("archive images: every file of assets/archive is used, and carries no metadata (EXIF, XMP, ICC, comments)", () => {
   const files = checkImageDir(out, "archive", PROJECTS.map((p) => page(out, p.url).html));
   assert.ok(files.length >= 13);
+});
+
+test("the Mont Saint Michel animation: an animated WebP over a still JPEG of the same size, and no GIF anywhere", () => {
+  const gifs = [...walk(join(SRC, "assets", "archive"))].filter((f) => extname(f) === ".gif");
+  assert.deepEqual(gifs, [], "a GIF fallback weighs megabytes: use a still JPEG of the first frame");
+  const art = findAll(page(out, "/work/archive/mont-saint-michel").tree, (n) => n.tag === "article")[0];
+  const webp = "/assets/archive/mont-saint-michel/mont.webp";
+  const pic = findAll(art, (n) => n.tag === "picture"
+    && findAll(n, (s) => s.tag === "source" && s.attrs.srcset === webp).length === 1);
+  assert.equal(pic.length, 1);
+  const img = findAll(pic[0], (n) => n.tag === "img")[0];
+  assert.equal(img.attrs.src, "/assets/archive/mont-saint-michel/mont.jpg");
+  const [anim, still] = [webp, img.attrs.src].map((f) => readFileSync(join(out, f.slice(1))));
+  assert.ok(isAnimatedWebp(anim), "the WebP is animated");
+  assert.deepEqual(imageSize(still), imageSize(anim));
+  assert.deepEqual(imageSize(still), { width: 960, height: 540 });
 });
 
 test("every project page has its images folder in src/assets/archive, and no other folder is there", () => {

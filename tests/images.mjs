@@ -51,10 +51,12 @@ export function checkImages(out, art, { count, dir, bareGif = false, where: page
     for (const [f, w] of files) {
       assert.match(f, /\.webp$/);
       checkCandidate(out, f, w, size, where);
-      // a WebP heavier than its fallback is no gain: drop the source or encode it better
+      // a WebP heavier than its fallback is no gain: drop the source or encode it better. An animated WebP over a
+      // still JPEG of its first frame is the exception: the animation is the point, the still is for old browsers.
       const fb = fallback.get(w);
       assert.ok(fb, `${where}: no fallback of the width of ${f}`);
       const [webpBytes, fbBytes] = [f, fb].map((x) => statSync(join(out, x.slice(1))).size);
+      if (isAnimatedWebp(readFileSync(join(out, f.slice(1)))) && fb.endsWith(".jpg")) continue;
       assert.ok(webpBytes <= fbBytes, `${where}: ${f} (${webpBytes} bytes) is larger than ${fb} (${fbBytes} bytes)`);
     }
   }
@@ -76,6 +78,10 @@ export function checkImageDir(out, dir, htmls) {
   assert.deepEqual(bad, []);
   return files;
 }
+
+/** An animated WebP: an extended (VP8X) header with the animation flag set. */
+export const isAnimatedWebp = (buf) => buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP"
+  && buf.toString("latin1", 12, 16) === "VP8X" && (buf[20] & 0x02) !== 0;
 
 /** Pixel size of a PNG, JPEG, GIF or WebP file, read from its header: { width, height }. */
 export function imageSize(buf) {
