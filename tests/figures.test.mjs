@@ -65,7 +65,9 @@ function checkPage(url, want) {
     assert.equal(figures.length, want.figures, `${url}: figures`);
     assert.equal(imgs.length, want.images, `${url}: images of /assets/img/`);
   }
-  const labels = figures.map((f) => /^FIG ([\w.]+)/.exec(caption(f))?.[1]);
+  // a figure of Luca's own image with nothing to say has no caption (the portrait); a third-party image still needs one
+  const captioned = figures.filter((f) => f.children.some((c) => typeof c !== "string" && c.tag === "figcaption"));
+  const labels = captioned.map((f) => /^FIG ([\w.]+)/.exec(caption(f))?.[1]);
   assert.ok(labels.every(Boolean), `${url}: every figure has a FIG caption: ${labels}`);
   assert.equal(new Set(labels).size, labels.length, `${url}: FIG labels are unique: ${labels}`);
   const pageText = norm(textOf(m));
@@ -253,6 +255,23 @@ test("README: an Images section explains where the files go and how a page place
   assert.ok(m, "a ## Images section");
   for (const s of ["src/assets/img/", "src/figures.json", "-full.jpg", "{{figure:", "{{picture:", "{{image:", "360"]) {
     assert.ok(m[1].includes(s), `Images section mentions ${s}`);
+  }
+});
+
+test("the portrait: Luca's own photo, a figure with no caption and no credit on / and /about", () => {
+  assert.equal(FIGURES["luca-portrait"].own, true);
+  assert.equal(FIGURES["luca-portrait"].credit, undefined);
+  assert.equal(FIGURES["luca-portrait"].caption, undefined);
+  for (const url of ["/", "/about"]) {
+    const { tree } = page(out, url);
+    const portrait = images(main(tree)).filter((i) => i.img.attrs.src.includes("/luca-portrait-"));
+    assert.equal(portrait.length, 1, url);
+    const { fig, link } = portrait[0];
+    assert.ok(fig && cls(fig).includes("fg"), `${url}: the portrait keeps its figure (layout of .ab and .abp)`);
+    assert.ok(link, `${url}: the portrait links to its full size file`);
+    assert.ok(!fig.children.some((c) => typeof c !== "string" && c.tag === "figcaption"), `${url}: no caption`);
+    assert.doesNotMatch(norm(textOf(main(tree))), /\bPhoto:/, `${url}: no photo credit`);
+    assert.doesNotMatch(readFileSync(mdFile(out, url), "utf-8"), /\bPhoto:/, `${url}: no photo credit in the markdown copy`);
   }
 });
 

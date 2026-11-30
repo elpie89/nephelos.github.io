@@ -304,8 +304,8 @@ export function imageSize(buf, file = "image") {
  *            or a schema: the path of its .svg file
  *   phone    a schema only: the .svg shown below 760 px (the vertical version, 360 wide)
  *   alt      the alt text (required)
- *   caption  the line after "FIG n" (optional)
- *   credit   "Image: Microsoft / Asobo Studio", "Photo: ...": required for any image that is not Luca's own
+ *   caption  the line after "FIG n" (optional; an own image with neither caption nor fig= label gets no caption)
+ *   credit   "Image: Microsoft / Asobo Studio": required for any image that is not Luca's own
  *   own      true for Luca's own images and schemas (no credit)
  *   sizes    the sizes attribute (default: the text column)
  *   full     a raster image: the full size .jpg the image links to, when it is not <src>-full.jpg (a crop links to
@@ -408,11 +408,13 @@ function figureHtml(kind, arg, ctx) {
     if (kind !== "picture") pic = `<a class="fg-a" href="${(files.full || top).src}">${pic}</a>`;
   }
   if (kind !== "figure") return pic;
+  const cls = ["fg", ...(files.svg ? ["sch"] : []), ...(opt.class ? opt.class.split(",") : [])].join(" ");
+  // Luca's own image with no caption and no label given: a figure with no caption, not counted
+  if (!fig.caption && !fig.credit && !opt.fig) return `<figure class="${cls}">${pic}</figure>`;
   const label = opt.fig || String(++state.n);
   const line = fig.caption ? [escHtml(fig.caption)] : [];
   if (fig.credit) line.push(`<span class="fg-c">${escHtml(fig.credit)}</span>`);
   const cap = `<span class="fig" data-nomd>FIG ${escHtml(label)}</span>${line.length ? ` ${line.join(" ")}` : ""}`;
-  const cls = ["fg", ...(files.svg ? ["sch"] : []), ...(opt.class ? opt.class.split(",") : [])].join(" ");
   return `<figure class="${cls}">${pic}<figcaption>${cap}</figcaption></figure>`;
 }
 

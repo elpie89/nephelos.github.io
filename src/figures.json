@@ -2,7 +2,7 @@
   "luca-portrait": {
     "src": "/assets/img/about/luca-portrait",
     "alt": "Luca Pierabella in a camel coat and flat cap, against a sandstone wall",
-    "credit": "Photo: Angelo González",
+    "own": true,
     "sizes": "(max-width: 760px) 260px, 320px"
   },
   "msfs-hero": {
