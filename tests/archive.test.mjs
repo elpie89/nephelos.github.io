@@ -196,10 +196,18 @@ test("the Mont Saint Michel animation: an animated WebP over a still JPEG of the
   assert.equal(pic.length, 1);
   const img = findAll(pic[0], (n) => n.tag === "img")[0];
   assert.equal(img.attrs.src, "/assets/archive/mont-saint-michel/mont.jpg");
+  assert.equal(img.attrs.alt, "The Mont Saint Michel model, animated");
   const [anim, still] = [webp, img.attrs.src].map((f) => readFileSync(join(out, f.slice(1))));
   assert.ok(isAnimatedWebp(anim), "the WebP is animated");
   assert.deepEqual(imageSize(still), imageSize(anim));
   assert.deepEqual(imageSize(still), { width: 960, height: 540 });
+});
+
+test("archive pages: no two images of a page share an alt text", () => {
+  for (const p of PROJECTS) {
+    const alts = findAll(page(out, p.url).tree, (n) => n.tag === "img").map((n) => n.attrs.alt);
+    assert.deepEqual(alts.filter((a, i) => alts.indexOf(a) !== i), [], p.url);
+  }
 });
 
 test("every project page has its images folder in src/assets/archive, and no other folder is there", () => {
