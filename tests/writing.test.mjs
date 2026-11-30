@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, extname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import {
   ARTICLES, REDIRECTS, CONFIG, buildTemp, cleanup, page, findAll, textOf, norm, mdFile, existsSync, headTag, walk,
   redirectFile, parseHtmlFile,
@@ -26,6 +27,49 @@ const classes = (n) => (n.attrs.class || "").split(/\s+/).filter(Boolean);
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
   "November", "December"];
 const longDate = (iso) => `${+iso.slice(8)} ${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+const BODY_HASHES = JSON.parse(readFileSync(new URL("./fixtures/article-bodies.json", import.meta.url), "utf-8"));
+/** The candidates of a srcset: [url, descriptor or undefined] */
+const srcset = (s) => (s || "").split(",").map((x) => x.trim().split(/\s+/)).filter((x) => x[0]);
+
+/** Pixel size of a PNG, JPEG, GIF or WebP file, read from its header: { width, height }. */
+function imageSize(buf) {
+  const sig = buf.toString("latin1", 0, 4);
+  if (buf.readUInt32BE(0) === 0x89504e47 && buf.toString("latin1", 12, 16) === "IHDR") {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (sig.startsWith("GIF8")) return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  if (buf.readUInt16BE(0) === 0xffd8) {
+    for (let i = 2; i + 9 < buf.length;) {
+      if (buf[i] !== 0xff) throw new Error(`bad JPEG marker at ${i}`);
+      const m = buf[i + 1];
+      if (m === 0xff) { // fill byte
+        i++;
+        continue;
+      }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { // a start of frame
+        return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+      }
+      if (m === 0xd9 || m === 0xda) break;
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+    throw new Error("JPEG without a frame header");
+  }
+  if (sig === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP") {
+    const chunk = buf.toString("latin1", 12, 16);
+    if (chunk === "VP8 ") { // lossy: frame tag, start code, then 14-bit width and height
+      if (buf.readUIntBE(23, 3) !== 0x9d012a) throw new Error("bad VP8 start code");
+      return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+    }
+    if (chunk === "VP8L") { // lossless: signature, then width-1 and height-1 in 14 bits each
+      if (buf[20] !== 0x2f) throw new Error("bad VP8L signature");
+      const b = buf.readUInt32LE(21);
+      return { width: (b & 0x3fff) + 1, height: ((b >>> 14) & 0x3fff) + 1 };
+    }
+    if (chunk === "VP8X") return { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 }; // extended
+    throw new Error(`unknown WebP chunk ${chunk}`);
+  }
+  throw new Error("not a PNG, JPEG, GIF or WebP file");
+}
 
 test("the eleven articles of the old blog, newest first, are the ones of src/writing/articles.json", () => {
   assert.equal(ARTICLES.length, 11);
@@ -93,6 +137,13 @@ for (const a of ARTICLES) {
     assert.ok(!/<!--/.test(src), "no comment (excerpt markers) left");
   });
 
+  test(`${a.url}: the article body has not changed since it was imported (tests/fixtures/article-bodies.json)`, () => {
+    const file = join(SRC, "writing", `${slugOf(a.url)}.html`);
+    const hash = createHash("sha256").update(readFileSync(file, "utf-8").replace(/\r\n/g, "\n")).digest("hex");
+    assert.equal(hash, BODY_HASHES[slugOf(a.url)], `src/writing/${slugOf(a.url)}.html changed. If you edited the `
+      + "article on purpose, put its new sha256 in tests/fixtures/article-bodies.json");
+  });
+
   test(`${a.url}: headings below the H1 never skip a level`, () => {
     const { tree } = page(out, a.url);
     const main = findAll(tree, (n) => n.tag === "main")[0];
@@ -110,11 +161,12 @@ for (const a of ARTICLES) {
       const where = `${a.url}: ${img.attrs.src}`;
       assert.match(img.attrs.src, /^\/assets\/writing\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|png|gif)$/, where);
       assert.ok(existsSync(join(out, img.attrs.src.slice(1))), `${where} missing`);
-      assert.match(img.attrs.width || "", /^[1-9]\d*$/, `${where} width`);
-      assert.match(img.attrs.height || "", /^[1-9]\d*$/, `${where} height`);
+      // width and height are the real pixel size of the file (no layout shift, no stretched image)
+      const size = imageSize(readFileSync(join(out, img.attrs.src.slice(1))));
+      assert.deepEqual({ width: img.attrs.width, height: img.attrs.height },
+        { width: String(size.width), height: String(size.height) }, `${where}: width and height of the file`);
       assert.ok(norm(img.attrs.alt || "").length > 0, `${where} alt`);
-      const srcset = (s) => (s || "").split(",").map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
-      for (const f of srcset(img.attrs.srcset)) assert.ok(existsSync(join(out, f.slice(1))), `${where}: ${f}`);
+      for (const [f, w] of srcset(img.attrs.srcset)) checkCandidate(f, w, size, where);
       if (img.attrs.src.endsWith(".gif")) continue; // animated GIF kept as is
       const pic = findAll(art, (n) => n.tag === "picture" && n.children.includes(img));
       assert.equal(pic.length, 1, `${where} not in a <picture>`);
@@ -122,9 +174,9 @@ for (const a of ARTICLES) {
       assert.equal(webp.length, 1, `${where} no WebP source`);
       const files = srcset(webp[0].attrs.srcset);
       assert.ok(files.length >= 1);
-      for (const f of files) {
+      for (const [f, w] of files) {
         assert.match(f, /\.webp$/);
-        assert.ok(existsSync(join(out, f.slice(1))), `${where}: ${f}`);
+        checkCandidate(f, w, size, where);
       }
     }
   });
@@ -141,6 +193,40 @@ for (const a of ARTICLES) {
     assert.equal((md.match(/!\[/g) || []).length, a.images, "one markdown image per image");
   });
 }
+
+/** A candidate of a srcset: the file exists; with a width descriptor it is that wide, with none it is the size of the
+ *  image; either way it has the aspect ratio of the image. */
+function checkCandidate(f, w, size, where) {
+  const file = join(out, f.slice(1));
+  assert.ok(existsSync(file), `${where}: ${f}`);
+  const s = imageSize(readFileSync(file));
+  if (w) assert.equal(`${s.width}w`, w, `${where}: ${f} width descriptor`);
+  else assert.deepEqual(s, size, `${where}: ${f} size`);
+  assert.ok(Math.abs(s.width / s.height - size.width / size.height) < 0.01, `${where}: ${f} aspect ratio`);
+}
+
+test("imageSize reads the pixel size of PNG, JPEG, GIF and the three kinds of WebP", () => {
+  const png = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]).copy(png);
+  png.writeUInt32BE(1001, 16);
+  png.writeUInt32BE(730, 20);
+  assert.deepEqual(imageSize(png), { width: 1001, height: 730 });
+  // SOI, an APP0 segment, then SOF2 (progressive): length, precision, height, width
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc2, 0, 11, 8, 0x02, 0xcd, 0x05, 0xa0, 3, 0, 0, 0, 0, 0]);
+  assert.deepEqual(imageSize(jpeg), { width: 1440, height: 717 });
+  const gif = Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x2c, 0x01, 0xca, 0x00, 0, 0, 0]);
+  assert.deepEqual(imageSize(gif), { width: 300, height: 202 });
+  const riff = (chunk, data) => Buffer.concat([Buffer.from(`RIFF\0\0\0\0WEBP${chunk}\0\0\0\0`, "latin1"), Buffer.from(data)]);
+  // VP8: frame tag, start code, 14-bit width and height (the top two bits are a scale)
+  assert.deepEqual(imageSize(riff("VP8 ", [0, 0, 0, 0x9d, 0x01, 0x2a, 0x7f, 0x42, 0x0e, 0x01])), { width: 639, height: 270 });
+  // VP8L: signature, then width-1 and height-1 in 14 bits each
+  const bits = (1792 | (944 << 14)) >>> 0;
+  assert.deepEqual(imageSize(riff("VP8L", [0x2f, bits & 255, (bits >>> 8) & 255, (bits >>> 16) & 255, bits >>> 24])),
+    { width: 1793, height: 945 });
+  // VP8X: flags, reserved, canvas width-1 and height-1 in 24 bits each
+  assert.deepEqual(imageSize(riff("VP8X", [0, 0, 0, 0, 0x9f, 0x05, 0, 0xfe, 0x02, 0])), { width: 1440, height: 767 });
+  assert.throws(() => imageSize(Buffer.from("not an image at all")), /not a PNG/);
+});
 
 function checkRedirect(from, to) {
   const file = redirectFile(out, from);
