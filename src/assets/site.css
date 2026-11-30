@@ -270,6 +270,8 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
    galleries of two or three columns, the covers of the original project pages */
 .fc>span.fth{display:block;width:100%;aspect-ratio:16/10;overflow:hidden;margin:12px 0 10px;border:1px solid var(--ln2);border-radius:8px;background:var(--s1)}
 .fth img{display:block;width:100%;height:100%;object-fit:cover}
+/* the first side has no left padding: its thumbnail keeps the width of the others */
+.fcs>li:first-child .fc>span.fth{width:calc(100% - 22px)}
 .fcs-c{margin:14px 0 0;font-size:13px;color:var(--dim)}
 .card-fig{margin:0 0 24px}
 .sm-c .card-fig img{width:100%;aspect-ratio:1200/420;object-fit:cover}
@@ -293,6 +295,7 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
 .arc:hover b{color:var(--ac)}
 .arcs-c{font-size:13px;color:var(--dim);margin:0}
 .art>.arc-c{margin:0 0 34px}
+.art-cr{margin:-6px 0 22px;font-size:13px;color:var(--dim)}
 .arc-c img{width:100%;aspect-ratio:16/9;object-fit:cover}
 /* the portrait: beside the text on About and in its preview on the home page */
 .ab{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;align-items:start}
@@ -362,6 +365,8 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
  .fcs>li{border-bottom:1px solid var(--ln)}
  .fcs>li:nth-child(2n){border-right:0}
  .fcs>li:nth-child(odd) .fc{padding-left:0}
+ .fcs>li:nth-child(odd) .fc>span.fth{width:calc(100% - 22px)}
+ .fcs>li:nth-child(2n) .fc>span.fth{width:100%}
  /* home cases: Result first, then the folded Problem and What I did */
  .pdr,.pdr-3{display:flex;flex-direction:column;gap:0;margin-bottom:18px}
  .pdr>div{order:-1;margin-bottom:16px}
@@ -409,10 +414,10 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
  .fc,.fcs>li:nth-child(n) .fc{display:grid;grid-template-columns:56px 1fr 16px;grid-template-areas:"i f a" "i b a" "i t a";gap:2px 14px;align-items:center;padding:18px 0}
  .fc .fig{grid-area:f}
  .fc .iso{grid-area:i;max-width:56px;margin:0;color:#4A4E55}
- .fc>span.fth{grid-area:i;width:56px;margin:0}
  .fc b{grid-area:b;font-size:17px}
  .fc>span:not(.fig){grid-area:t;font-size:15px;line-height:1.45}
  .fc em{grid-area:a;margin:0;padding:0;font-size:0}
+ .fc>span.fth,.fcs>li:nth-child(n) .fc>span.fth{grid-area:i;width:56px;margin:0}
  .sec{padding:48px 0}
  .hero+.sec{padding-top:32px;border-top:0}
  /* one rule, not two: the last row of the four sides and the Nephelos hero already draw it */

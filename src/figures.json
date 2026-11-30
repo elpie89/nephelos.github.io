@@ -154,49 +154,42 @@
   },
   "holotour-cover": {
     "src": "/assets/img/hololens/holotour-cover",
-    "full": "/assets/img/hololens/holotour-full.jpg",
     "alt": "HoloTour",
     "credit": "Image: HoloForge / Microsoft",
     "sizes": "(max-width: 760px) 100vw, 340px"
   },
   "nomadeec-cover": {
     "src": "/assets/img/hololens/nomadeec-cover",
-    "full": "/assets/img/hololens/nomadeec-full.jpg",
     "alt": "Nomadeec",
     "credit": "Image: HoloForge / Nomadeec",
     "sizes": "(max-width: 760px) 100vw, 340px"
   },
   "naval-group-cover": {
     "src": "/assets/img/hololens/naval-group-cover",
-    "full": "/assets/img/hololens/naval-group-full.jpg",
     "alt": "Naval Group",
     "credit": "Image: HoloForge / Naval Group",
     "sizes": "(max-width: 760px) 100vw, 340px"
   },
   "vinci-cover": {
     "src": "/assets/img/hololens/vinci-cover",
-    "full": "/assets/img/hololens/vinci-full.jpg",
     "alt": "Vinci",
     "credit": "Image: HoloForge / Vinci Autoroutes",
     "sizes": "(max-width: 760px) 100vw, 340px"
   },
   "upsa-cover": {
     "src": "/assets/img/hololens/upsa-cover",
-    "full": "/assets/img/hololens/upsa-full.jpg",
     "alt": "UPSA",
     "credit": "Image: HoloForge / UPSA",
     "sizes": "(max-width: 760px) 100vw, 340px"
   },
   "holocrane-simulator-cover": {
     "src": "/assets/img/hololens/holocrane-simulator-cover",
-    "full": "/assets/img/hololens/holocrane-simulator-full.jpg",
     "alt": "Holocrane Simulator",
     "credit": "Image: HoloForge",
     "sizes": "(max-width: 760px) 100vw, 340px"
   },
   "bgc-engineering-cover": {
     "src": "/assets/img/hololens/bgc-engineering-cover",
-    "full": "/assets/img/hololens/bgc-engineering-full.jpg",
     "alt": "BGC Engineering",
     "credit": "Image: HoloForge / BGC Engineering / LOOOK",
     "sizes": "(max-width: 760px) 100vw, 340px"

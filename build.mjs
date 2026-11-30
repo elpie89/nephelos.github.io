@@ -573,10 +573,11 @@ function inlineMd(node, cfg) {
     return t ? `**${t}.** ` : "";
   }
   if (node.tag === "a" && "data-md-card" in node.attrs) {
-    // a card that is one big link: "**Label.** text [call to action](url)"
+    // a card that is one big link: "**Label.** text [call to action](url)", without its thumbnail (span.fth)
     const href = absUrl(node.attrs.href || "", cfg);
     const go = node.children.find((c) => typeof c !== "string" && c.tag === "em");
-    const body = node.children.filter((c) => c !== go).map((c) => inlineMd(c, cfg)).join("").replace(/\s+/g, " ").trim();
+    const thumb = (c) => typeof c !== "string" && (c.attrs.class || "").split(/\s+/).includes("fth");
+    const body = node.children.filter((c) => c !== go && !thumb(c)).map((c) => inlineMd(c, cfg)).join("").replace(/\s+/g, " ").trim();
     const t = go ? textOf(go).replace(/\s+/g, " ").trim() : "";
     return href && t ? `${body} [${mdEscape(t)}](${mdUrl(href)})` : body;
   }
@@ -828,13 +829,15 @@ export function labelCode(body) {
 }
 
 /**
- * The cover of an archived project page: the figure <slug>-cover of src/figures.json, when there is one and the page
- * has no images of its own at the top (ARCHIVE_NO_COVER), shown under the date, above the imported body.
+ * The cover of an archived project page, under the date: the figure <slug>-cover of src/figures.json, when there is
+ * one and the page has no images of its own at the top (ARCHIVE_NO_COVER). When the imported body already opens with
+ * that image, only its credit is shown, so the image is not there twice.
  */
 const ARCHIVE_NO_COVER = new Set(["mont-saint-michel"]);
-export function archiveCover(slug, where = slug) {
+export function archiveCover(slug, body, where = slug) {
   const id = `${slug}-cover`;
   if (ARCHIVE_NO_COVER.has(slug) || !FIGURES[id]) return "";
+  if (/^\s*<figure>/.test(body)) return FIGURES[id].credit ? `<p class="art-cr">${escHtml(FIGURES[id].credit)}</p>` : "";
   return figureHtml("figure", `${id} fig=0 class=wide,arc-c`, { where });
 }
 
@@ -959,7 +962,7 @@ function writeSite(out, cfg) {
           moreWriting: archived ? "" : moreWritingHtml(i),
           readTime: archived ? "" : ` · ${readTime(body)}`,
           toc: articleToc(body),
-          cover: archived ? archiveCover(a.slug, `archive/${a.slug}.html`) : "",
+          cover: archived ? archiveCover(a.slug, body, `archive/${a.slug}.html`) : "",
         },
         flags: { italian: a.lang === "it", archived, writing: !archived },
         articleBody: articleBody(body),

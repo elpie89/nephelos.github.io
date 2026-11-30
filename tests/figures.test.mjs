@@ -13,6 +13,8 @@ after(cleanup);
 
 // Pages: the <figure> elements and the images of /assets/img/ expected on each.
 const PAGES = {
+  // four thumbnails, then FIG 1-7: Luxottica, Flight Simulator, HoloLens, the Hectiq headers and shots, Nephelos, portrait
+  "/": { figures: 7, images: 15 },
   "/work/luxottica": { figures: 2, images: 3 },
   "/work/flight-simulator": { figures: 3, images: 5 },
   "/work/hololens": { figures: 2, images: 11 },
@@ -26,6 +28,7 @@ const CREDITS = [
   { re: /^\/assets\/img\/hololens\/(?!mont-saint-michel)/, credit: "HoloForge" },
 ];
 // The archived HoloLens pages with a cover above the body; Le Mont Saint Michel has its own captures in the text.
+// These bodies already open with the cover image, so the page shows its credit only.
 const COVERS = ["holotour", "nomadeec", "naval-group", "vinci", "upsa", "holocrane-simulator", "bgc-engineering"];
 
 const cls = (n) => (n.attrs.class || "").split(/\s+/);
@@ -104,11 +107,19 @@ test("/work/hololens: a card with a 16:9 cover for each original project page", 
 for (const p of PROJECTS) {
   const slug = p.url.split("/").pop();
   const want = COVERS.includes(slug);
-  test(`${p.url}: ${want ? "a credited cover above the body" : "no cover"}`, () => {
+  test(`${p.url}: ${want ? "the cover image credited above the body" : "no cover"}`, () => {
     const { tree } = page(out, p.url);
+    const credits = [...walkUp(tree)].map(([n]) => n).filter((n) => cls(n).includes("art-cr"));
     const covers = [...walkUp(tree)].map(([n]) => n).filter((n) => n.tag === "figure" && cls(n).includes("arc-c"));
-    assert.equal(covers.length, want ? 1 : 0);
+    assert.equal(covers.length + credits.length, want ? 1 : 0);
     if (!want) return;
+    if (credits.length) {
+      assert.match(norm(textOf(credits[0])), /^Image: HoloForge\b/);
+      const art = [...walkUp(tree)].map(([n]) => n).find((n) => cls(n).includes("art-b"));
+      const first = art.children.find((c) => typeof c !== "string");
+      assert.equal(first.tag, "figure", "the body opens with the image the credit is for");
+      return;
+    }
     const [{ img, link }] = images(covers[0]);
     assert.match(img.attrs.src, new RegExp(`^/assets/img/hololens/${slug}-cover-\\d+\\.jpg$`));
     assert.equal(img.attrs.loading, undefined, "the cover is the first image: not lazy");
