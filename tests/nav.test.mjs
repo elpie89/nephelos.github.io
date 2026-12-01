@@ -118,24 +118,25 @@ test("/work: Also links Hectiq to /founder; MSC and Design Connected have no pag
   assert.deepEqual(links(sec).map((l) => l.href), ["/founder"]);
 });
 
-test("/work: Earlier projects is a table of the original project pages: year, project, client, type", () => {
+test("/work: Earlier projects is a table of the original project pages: year, project, type", () => {
   const { tree } = page(out, "/work");
   const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "earlier")[0];
   const table = tag(sec, "table");
   assert.equal(table.length, 1);
-  assert.deepEqual(tag(table[0], "th").map(text), ["Year", "Project", "Client", "Type"]);
+  assert.deepEqual(tag(table[0], "th").map(text), ["Year", "Project", "Type"]);
   const rows = tag(tag(table[0], "tbody")[0], "tr");
   assert.equal(rows.length, 9);
   assert.equal(EARLIER.length, 9);
   rows.forEach((tr, i) => {
     const cells = tag(tr, "td");
-    assert.equal(cells.length, 4);
+    assert.equal(cells.length, 3);
     assert.equal(text(cells[0]), EARLIER[i].date.slice(0, 4));
     assert.deepEqual(links(tr).map((l) => l.href), [EARLIER[i].url]);
-    assert.ok(text(cells[2]) && text(cells[3]), "client and type");
+    assert.ok(text(cells[2]), "type");
   });
   const md = readFileSync(mdFile(out, "/work"), "utf-8");
   for (const p of EARLIER) assert.ok(md.includes(`](${SITE}${p.url})`), `markdown links ${p.url}`);
+  assert.ok(!/\bClient\b/.test(md), "no Client column in the markdown copy");
 });
 
 // ---------------------------------------------------------------- /writing

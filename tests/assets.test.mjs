@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PAGES, buildTemp, cleanup, page, findAll, existsSync, parseCss } from "./helpers.mjs";
+import { PAGES, ARTICLES, PROJECTS, buildTemp, cleanup, page, findAll, existsSync, parseCss } from "./helpers.mjs";
+import { NOMD_CLASSES } from "../build.mjs";
 
 let out;
 before(() => {
@@ -141,6 +142,24 @@ for (const p of PAGES) {
 
 test("the stylesheet has no rule left for the old mark", () => {
   assert.ok(!/mk-d/.test(CSS));
+});
+
+// Layouts of the old home and case pages that no page uses any more.
+const RETIRED = ["lux", "cl", "sm-c", "two", "pdr", "pdr-3", "pdr-d", "also", "card-fig", "gms", "hq-s", "ow-m", "ab"];
+test("the stylesheet has no rule left for the retired layouts, and no page uses them", () => {
+  const html = PAGES.map((p) => page(out, p.url).html).join("\n");
+  for (const c of RETIRED) {
+    assert.ok(!new RegExp(`\\.${c}(?![\\w-])`).test(CSS), `site.css: .${c}`);
+    assert.ok(!new RegExp(`class="(?:[^"]*\\s)?${c}(?:\\s[^"]*)?"`).test(html), `a page uses .${c}`);
+  }
+});
+
+test("data-nomd label classes: every one is in use on a built page", () => {
+  const html = PAGES.map((p) => page(out, p.url).html).join("\n")
+    + [...ARTICLES, ...PROJECTS].map((a) => page(out, a.url).html).join("\n");
+  for (const c of NOMD_CLASSES) {
+    assert.ok(new RegExp(`class="(?:[^"]*\\s)?${c}(?:\\s[^"]*)?"[^>]*data-nomd`).test(html), `.${c} with data-nomd`);
+  }
 });
 
 const FAVICON_SRC = fileURLToPath(new URL("../src/assets/favicon.svg", import.meta.url));

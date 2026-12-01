@@ -155,7 +155,7 @@ test("default build: Book a call opens the booking page, footer links LinkedIn a
     const footer = findAll(tree, (n) => n.tag === "footer")[0];
     const link = (label) => findAll(footer, (n) => n.tag === "a" && textOf(n).trim() === label).map((a) => a.attrs.href);
     // contact block and the site map's Contact column
-    assert.deepEqual([...new Set(link("Book a call"))], [BOOKING], p.path);
+    assert.deepEqual(link("Book a call"), [BOOKING, BOOKING], p.path);
     assert.deepEqual(link("LinkedIn"), [LINKEDIN], p.path);
     assert.deepEqual(link("GitHub"), [GITHUB], p.path);
     // a link only: no booking widget script or embed

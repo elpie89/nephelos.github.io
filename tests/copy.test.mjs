@@ -16,9 +16,9 @@ const UI_LABELS = ["See what I build", "Work with me", "Read the case", "Hectiq 
   "Who's behind it", "Book a call", "All work", "Substack", "Hectiq Devlog", "How we did it", "Why games", "Proof",
   "Writing", "All writing", "Founder"];
 // Label elements: the only ones that may carry data-nomd (kept out of the markdown copy).
-const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp"];
+const NOMD_CLASSES = ["eb", "cs-m", "fig"];
 // Label paragraphs (eyebrows, case metadata): not copy, so not checked against it.
-const LABEL_P = ["eb", "cs-m", "cl", "bkp"];
+const LABEL_P = ["eb", "cs-m"];
 
 let out;
 before(() => {

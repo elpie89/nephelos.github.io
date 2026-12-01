@@ -125,6 +125,34 @@ for (const p of PROJECTS) {
   });
 }
 
+// Every built page: a picture of figures.json with a credit is credited next to it, by a credit line ("Image: ...",
+// "Images: ...", "Flight Simulator image: ...") naming the credit's author: in the caption of its figure or, for a card
+// or a thumbnail without a figure, in the section that holds it, not only somewhere else on the page.
+const BY_SRC = new Map(Object.values(FIGURES).filter((f) => f.credit).map((f) => [f.src, f.credit]));
+const figSrc = (src) => src.replace(/-(\d+|full)\.(jpg|webp|avif)$/, "");
+const author = (credit) => credit.replace(/^Image:\s*/, "").split(" / ")[0];
+const creditLines = (box) => [...walkUp(box)].map(([n]) => n)
+  .filter((n) => ["div", "p", "span", "small"].includes(n.tag) && /\bimages?:/i.test(textOf(n)))
+  .map((n) => norm(textOf(n))).join(" | ");
+
+test("every built page: each credited picture of figures.json has its credit in its caption or its section", () => {
+  const pages = [...walk(out)].filter((f) => f.endsWith(".html"));
+  assert.ok(pages.length > 10, "the built pages");
+  let checked = 0;
+  for (const file of pages) {
+    const tree = parseHtml(readFileSync(file, "utf-8"));
+    for (const [n, up] of walkUp(tree)) {
+      if (n.tag !== "img" || !n.attrs.src) continue;
+      const credit = BY_SRC.get(figSrc(n.attrs.src));
+      if (!credit) continue;
+      checked++;
+      const box = [...up].reverse().find((a) => ["figure", "section", "article", "aside", "main"].includes(a.tag)) || tree;
+      assert.ok(creditLines(box).includes(author(credit)), `${file.slice(out.length)}: ${n.attrs.src} is credited (${credit})`);
+    }
+  }
+  assert.ok(checked > 20, `credited pictures checked: ${checked}`);
+});
+
 test("archiveCover: a page with a cover whose body does not open with it is a build error, not a FIG 0 figure", () => {
   assert.throws(() => archiveCover("holotour", "<p>No image first.</p>"), /holotour.*cover/);
   assert.match(archiveCover("holotour", "<figure><img src=\"/a.jpg\" alt=\"a\"></figure>"), /^<p class="art-cr">Image: HoloForge/);
