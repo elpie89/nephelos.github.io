@@ -548,7 +548,7 @@ export function textOf(node) {
 
 // data-nomd keeps a label out of the markdown copy. Only a span or p with one of these classes may carry it, or the
 // caption the build adds under an imported image (figcaption.fz). art-o is the "Older writing" line of an article.
-export const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp", "art-o"];
+export const NOMD_CLASSES = ["eb", "cs-m", "fig", "art-o"];
 function noMd(n) {
   if (!("data-nomd" in n.attrs)) return false;
   const cls = (n.attrs.class || "").split(/\s+/);
