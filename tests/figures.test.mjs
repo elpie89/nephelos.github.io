@@ -16,8 +16,9 @@ after(cleanup);
 
 // Pages: the <figure> elements and the images of /assets/img/ expected on each.
 const PAGES = {
-  // four thumbnails, then FIG 1-7: Luxottica, Flight Simulator, HoloLens, the Hectiq headers and shots, Nephelos, portrait
-  "/": { figures: 7, images: 15 },
+  // four thumbnails and the images of the three case cards, no figure
+  "/": { figures: 0, images: 7 },
+  "/work": { figures: 0, images: 3 },
   "/work/luxottica": { figures: 2, images: 3 },
   "/work/flight-simulator": { figures: 3, images: 5 },
   "/work/hololens": { figures: 2, images: 11 },
@@ -258,11 +259,11 @@ test("README: an Images section explains where the files go and how a page place
   }
 });
 
-test("the portrait: Luca's own photo, a figure with no caption and no credit on / and /about", () => {
+test("the portrait: Luca's own photo, a figure with no caption and no credit on /about", () => {
   assert.equal(FIGURES["luca-portrait"].own, true);
   assert.equal(FIGURES["luca-portrait"].credit, undefined);
   assert.equal(FIGURES["luca-portrait"].caption, undefined);
-  for (const url of ["/", "/about"]) {
+  for (const url of ["/about"]) {
     const { tree } = page(out, url);
     const portrait = images(main(tree)).filter((i) => i.img.attrs.src.includes("/luca-portrait-"));
     assert.equal(portrait.length, 1, url);

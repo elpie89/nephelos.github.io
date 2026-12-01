@@ -15,8 +15,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const CSS = readFileSync(join(ROOT, "src", "assets", "site.css"), "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
 const CSP = "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
 const NAV = [
-  ["Engineer", "#engineer"], ["Founder", "/founder"], ["Sovereignty", "/nephelos"], ["Investor", "/investor"],
-  ["Writing", "#writing"], ["About", "/about"], ["Work with me", "/work-with-me"],
+  ["Work", "/work"], ["Writing", "/writing"], ["Nephelos", "/nephelos"], ["About", "/about"], ["Founder", "/founder"],
+  ["Investor", "/investor"], ["Work with me", "/work-with-me"],
 ];
 const ALL = [...PAGES, ...ARTICLES, ...PROJECTS];
 
@@ -63,9 +63,9 @@ for (const p of ALL) {
     assert.equal(menus.length, 1, "one <details> in the header");
     assert.ok(classes(menus[0]).includes("mn"));
     assert.equal(summaryText(menus[0]), "Menu", "the summary is labelled Menu");
-    const links = tag(menus[0], "a").map((a) => [norm(textOf(a)).replace(/^\d+ /, ""), a.attrs.href]);
+    const links = tag(menus[0], "a").map((a) => [norm(textOf(a)), a.attrs.href]);
     for (const [name, href] of NAV) {
-      assert.ok(links.some(([t, h]) => t === name && h.endsWith(href)), `${name} -> ${href} in the menu: ${JSON.stringify(links)}`);
+      assert.ok(links.some(([t, h]) => t === name && h === href), `${name} -> ${href} in the menu: ${JSON.stringify(links)}`);
     }
     assert.ok(!/<script(?![^>]*type="application\/ld\+json")/i.test(html), "no script but JSON-LD");
     assert.ok(!/\son[a-z]+=/i.test(html.replace(/<script[\s\S]*?<\/script>/g, "")), "no event handler attribute");
@@ -74,22 +74,12 @@ for (const p of ALL) {
   });
 }
 
-test("menu links to sections of the home load a new document, so the open menu is not left over the page", () => {
-  for (const p of [PAGES.find((x) => x.url === "/"), ...PAGES.filter((x) => x.url !== "/")]) {
+test("the menu links pages only, never a section of the home page", () => {
+  for (const p of PAGES) {
     const { tree } = page(out, p.url);
     const menu = tag(tag(tree, "header")[0], "details")[0];
-    const here = new URL(p.url, CONFIG.siteUrl);
-    const seen = new Set();
-    for (const a of tag(menu, "a").filter((x) => (x.attrs.href || "").includes("#"))) {
-      const u = new URL(a.attrs.href, here);
-      assert.equal(u.pathname, "/", a.attrs.href);
-      assert.ok(u.search, `${a.attrs.href}: a query, so the link is not a same-document jump from the home`);
-      const doc = u.pathname + u.search;
-      assert.notEqual(doc, here.pathname + here.search);
-      assert.ok(!seen.has(doc), `${a.attrs.href}: each section has its own document URL`);
-      seen.add(doc);
-    }
-    assert.ok(seen.size >= 2, "Engineer and Writing");
+    const hashes = tag(menu, "a").map((a) => a.attrs.href || "").filter((h) => h.includes("#"));
+    assert.deepEqual(hashes, [], p.url);
   }
 });
 
@@ -147,8 +137,7 @@ test("css: phone sizes, tap targets and borders", () => {
   const small = /font-size:(\d+(?:\.\d+)?)px/.exec(declsOf(phone, ".brand small"));
   assert.ok(small && +small[1] >= 12, "the brand line at least 12 px");
   assert.match(declsOf(phone, ".art-b figure img"), /margin-inline:auto/, "narrow images centred");
-  assert.match(declsOf(phone, ".nx b"), /min-width:0/, "the next case arrow stays beside its title");
-  assert.match(declsOf(phone, ".nx b"), /flex:1 1 0/);
+  assert.match(declsOf(phone, ".pn"), /grid-template-columns:minmax\(0,1fr\)/, "Previous, All work, Next: one column");
   assert.match(declsOf(phone, ".st2+.sec"), /border-top:0/, "one rule under the four sides");
   assert.match(declsOf(phone, ".nh+.sec .nbs"), /border-top:0/, "one rule under the Nephelos hero");
   assert.match(declsOf(phone, ".lk"), /min-height:44px/, "44 px links");
@@ -164,39 +153,16 @@ test("css: lists in article and archive bodies get the green dash of the case pa
 
 // ---------------------------------------------------------------- home
 
-test("home: each case shows title, Result and Read the case; Problem and What I did fold into a <details>", () => {
+test("home: three case cards and three articles, nothing folded", () => {
   const { tree } = page(out, "/");
-  const cases = [...byClass(tree, "lux"), ...byClass(tree, "sm-c")];
-  assert.equal(cases.length, 3);
-  for (const c of cases) {
-    const det = tag(c, "details");
-    assert.equal(det.length, 1);
-    assert.ok(classes(det[0]).includes("dt"));
-    assert.equal(summaryText(det[0]), "Problem and what I did");
-    assert.deepEqual(tag(det[0], "h4").map((h) => norm(textOf(h))), ["Problem", "What I did"]);
-    const outside = tag(c, "h4").filter((h) => !findAll(det[0], (n) => n === h).length).map((h) => norm(textOf(h)));
-    assert.deepEqual(outside, ["Result"]);
-    assert.ok(tag(c, "a").some((a) => norm(textOf(a)) === "Read the case"));
-  }
-});
-
-test("home: Writing shows three articles as cards, then the older ones in a <details> with their count", () => {
-  const { tree } = page(out, "/");
+  assert.equal(byClass(tree, "cc").length, 3);
   const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "writing")[0];
   const cards = byClass(sec, "ocs");
   assert.equal(cards.length, 1);
   assert.equal(tag(cards[0], "li").length, 3);
-  const lists = byClass(sec, "ow");
-  assert.equal(lists.length, 1);
-  const det = tag(sec, "details");
-  assert.equal(det.length, 1);
-  assert.ok(classes(det[0]).includes("dt"));
-  assert.equal(summaryText(det[0]), `Show ${ARTICLES.length - 3} older articles`);
-  assert.equal(tag(det[0], "li").length, ARTICLES.length - 3);
-  assert.equal(lists[0].attrs.start, "4");
+  assert.equal(tag(findAll(tree, (n) => n.tag === "main")[0], "details").length, 0);
   const md = readFileSync(mdFile(out, "/"), "utf-8");
-  assert.ok(!md.includes("older articles") && !md.includes("Problem and what I did"), "summaries stay out of the markdown");
-  assert.ok(md.includes(`4. [`), "the second list goes on numbering at 4");
+  for (const a of ARTICLES.slice(0, 3)) assert.ok(md.includes(`](${CONFIG.siteUrl}${a.url})`), a.url);
 });
 
 // ---------------------------------------------------------------- case pages
@@ -229,7 +195,7 @@ ARTICLES.forEach((a, i) => {
     if (i > 0) assert.equal(newer && newer.href, ARTICLES[i - 1].url);
     else assert.equal(newer, undefined);
     if (older) assert.ok(older.text.includes(ARTICLES[i + 1].title));
-    assert.ok(links.some((l) => l.text === "All writing" && l.href === "/#writing"));
+    assert.ok(links.some((l) => l.text === "All writing" && l.href === "/writing"));
   });
 });
 

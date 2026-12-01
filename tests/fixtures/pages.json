@@ -6,6 +6,12 @@
     "description": "Engineer in Bordeaux. 3D tools and pipelines for Luxottica since 2022. CEO of Hectiq, an indie game studio. Business angel. Runs his own infrastructure."
   },
   {
+    "url": "/work",
+    "h1": "Tools people use every day, for years",
+    "title": "Work: cases and earlier projects | Luca Pierabella",
+    "description": "Selected cases (Luxottica, Microsoft Flight Simulator, HoloLens for industry), other projects, and the original pages of my earlier projects, 2016-2019."
+  },
+  {
     "url": "/work/luxottica",
     "h1": "Tools and 3D pipelines for 100+ artists at Luxottica",
     "title": "Luxottica: tools and 3D pipelines | Luca Pierabella",
@@ -22,6 +28,12 @@
     "h1": "HoloLens apps for industry",
     "title": "HoloLens apps for industry | Luca Pierabella",
     "description": "Mixed-reality apps on HoloLens for industrial, medical and tourism clients, built at Asobo Studio."
+  },
+  {
+    "url": "/writing",
+    "h1": "I write about what I build and how",
+    "title": "Writing | Luca Pierabella",
+    "description": "The Hectiq Devlog, on how a small studio ships games, and my older articles on 3ds Max tools, shaders and pipelines, from 2013 to 2019."
   },
   {
     "url": "/founder",

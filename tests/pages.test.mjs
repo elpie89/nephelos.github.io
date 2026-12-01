@@ -24,8 +24,8 @@ const KNOWN_LONG_DESCRIPTIONS = {
 const OG_VARIANT = { "/nephelos": "og-nephelos.png", "/work/luxottica": "og-luxottica.png" };
 const OG_ALT = "Luca Pierabella, engineer, founder and private investor. I build tools people use every day.";
 
-test("the page table has the nine pages", () => {
-  assert.equal(PAGES.length, 9);
+test("the page table has the eleven pages", () => {
+  assert.equal(PAGES.length, 11);
 });
 
 test("GitHub Pages layout: every non-root page is <path>.html, no page directory with an index.html", () => {
@@ -158,10 +158,10 @@ for (const p of PAGES) {
   });
 }
 
-test("the home page has every section, each linking to its page", () => {
+test("the home page has its sections, and links every page", () => {
   const { tree } = page(out, "/");
   const ids = findAll(tree, (n) => n.tag === "section" && n.attrs.id).map((n) => n.attrs.id);
-  for (const id of ["engineer", "founder", "sovereignty", "investor", "writing", "about", "work", "contact"]) {
+  for (const id of ["engineer", "writing", "work", "contact"]) {
     assert.ok(ids.includes(id), `section #${id} missing`);
   }
   const hrefs = new Set(findAll(tree, (n) => n.tag === "a").map((n) => n.attrs.href));

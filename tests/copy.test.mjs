@@ -14,7 +14,7 @@ const COPY = JSON.parse(readFileSync(join(FIXTURES, "copy.json"), "utf-8"));
 // Short UI labels allowed in a paragraph next to the expected copy (buttons, link labels, small labels).
 const UI_LABELS = ["See what I build", "Work with me", "Read the case", "Hectiq and Spiga", "Investor", "About", "Nephelos",
   "Who's behind it", "Book a call", "All work", "Substack", "Hectiq Devlog", "How we did it", "Why games", "Proof",
-  "Writing"];
+  "Writing", "All writing", "Founder"];
 // Label elements: the only ones that may carry data-nomd (kept out of the markdown copy).
 const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp"];
 // Label paragraphs (eyebrows, case metadata): not copy, so not checked against it.
@@ -100,11 +100,10 @@ for (const p of PAGES) {
     assert.deepEqual(bad, []);
   });
 
-  test(`${p.url}: the markdown copy ends with the footer row, the Writing link and the contact email`, () => {
+  test(`${p.url}: the markdown copy ends with the contact email and the footer row; the site map links the devlog`, () => {
     const md = readFileSync(mdFile(out, p.url), "utf-8");
     assert.ok(md.includes("[hello@nephelos.com](mailto:hello@nephelos.com)"), "contact email");
-    assert.ok(md.includes("\n\nLuca Pierabella · Bordeaux, France\n"), "footer row");
-    assert.ok(md.endsWith(`\n\nWriting: [Hectiq Devlog](${DEVLOG_URL})\n`), md.slice(-120));
+    assert.ok(md.endsWith("\n\nLuca Pierabella · Bordeaux, France\n"), md.slice(-120));
     const { tree } = page(out, p.url);
     const ft = findAll(tree, (n) => classes(n).includes("ft"))[0];
     const devlog = findAll(ft, (n) => n.tag === "a" && n.attrs.href === DEVLOG_URL);
@@ -122,14 +121,14 @@ test("a data-nomd on anything but a label fails the markdown conversion", () => 
 test("eyebrows read as expected once extracted (NEPHELOS · DIGITAL SOVEREIGNTY)", () => {
   const eb = (url) => findAll(page(out, url).tree, (n) => classes(n).includes("eb")).map((n) => norm(plainText(n)).toUpperCase());
   assert.deepEqual(eb("/nephelos"), ["NEPHELOS · DIGITAL SOVEREIGNTY"]);
-  assert.ok(eb("/").includes("01 ENGINEER"), eb("/").join(" | "));
-  assert.ok(eb("/").includes("03 NEPHELOS · DIGITAL SOVEREIGNTY"));
+  assert.deepEqual(eb("/"), ["SELECTED WORK", "WRITING", "WORK WITH ME"]);
+  assert.deepEqual(eb("/founder"), ["FOUNDER"]);
 });
 
 test("home: the four-sides cards in the markdown copy read **Label.** text [link](url); FIG labels hidden", () => {
   const md = readFileSync(mdFile(out, "/"), "utf-8");
   const site = "https://pierabellaluca.com";
-  for (const [label, start, url] of [["Engineer", "Tools, 3D pipelines", "/#engineer"], ["Founder", "Hectiq, the game studio", "/founder"],
+  for (const [label, start, url] of [["Engineer", "Tools, 3D pipelines", "/work"], ["Founder", "Hectiq, the game studio", "/founder"],
     ["Digital sovereignty", "Nephelos: my own", "/nephelos"], ["Investor", "Value investor", "/investor"]]) {
     assert.match(md, new RegExp(`^- \\*\\*${label}\\.\\*\\* ${esc(start)}[^\\n]*\\. \\[[A-Z][^\\]]+\\]\\(${esc(site + url)}\\)$`, "m"), label);
   }

@@ -122,6 +122,6 @@ for (const p of PAGES) {
 test("llms.txt links to markdown copies that exist", () => {
   const txt = readFileSync(join(out, "llms.txt"), "utf-8");
   const md = [...txt.matchAll(/\]\((https:\/\/pierabellaluca\.com\/[^)]+\.md)\)/g)].map((m) => m[1]);
-  assert.equal(md.length, 8);
+  assert.equal(md.length, 10);
   for (const u of md) assert.ok(existsSync(join(out, u.slice(SITE.length + 1))), u);
 });

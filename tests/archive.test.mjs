@@ -55,7 +55,7 @@ for (const p of PROJECTS) {
     assert.ok(!existsSync(join(out, p.url.slice(1))), "a directory would answer with a 301");
   });
 
-  test(`${p.url}: title, H1, month and year, and the back link to its case page`, () => {
+  test(`${p.url}: title, H1, month and year, and the way back to Work (or About)`, () => {
     const { html, tree } = page(out, p.url);
     assert.match(html, /^<!doctype html>\n<html lang="en">/);
     assert.equal(textOf(findAll(tree, (n) => n.tag === "title")[0]), `${p.title} | Luca Pierabella`);
@@ -71,8 +71,9 @@ for (const p of PROJECTS) {
     assert.equal(time[0].attrs.datetime, p.date);
     assert.equal(norm(textOf(time[0])), monthYear(p.date));
     assert.equal(norm(textOf(meta)), `${monthYear(p.date)} · Original project page`);
-    const back = findAll(tree, (n) => n.tag === "a" && n.attrs.href === p.parent);
-    assert.ok(back.some((b) => classes(b).includes("bk")), `back link to ${p.parent}`);
+    const crumb = findAll(tree, (n) => n.tag === "nav" && n.attrs["aria-label"] === "Breadcrumb")[0];
+    const up = p.parent === "/about" ? "/about" : "/work";
+    assert.ok(findAll(crumb, (n) => n.tag === "a" && n.attrs.href === up).length === 1, `the breadcrumb leads to ${up}`);
   });
 
   test(`${p.url}: canonical, description, Open Graph`, () => {

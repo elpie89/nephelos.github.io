@@ -130,9 +130,9 @@ test("config: defaults, validation and the Book a call fallback", () => {
   assert.throws(() => loadConfig({ ...CONFIG, ogImage: "http://example.org/og.png" }), /https URL/);
 });
 
-test("the pages of the build are the nine of the page table", () => {
-  assert.deepEqual(PAGES.map((p) => p.path), ["/", "/work/luxottica", "/work/flight-simulator", "/work/hololens", "/founder",
-    "/nephelos", "/investor", "/work-with-me", "/about"]);
+test("the pages of the build are the eleven of the page table", () => {
+  assert.deepEqual(PAGES.map((p) => p.path), ["/", "/work", "/work/luxottica", "/work/flight-simulator", "/work/hololens",
+    "/writing", "/founder", "/nephelos", "/investor", "/work-with-me", "/about"]);
 });
 
 const BOOKING = "https://cal.com/luca-pierabella/quick-chat";
