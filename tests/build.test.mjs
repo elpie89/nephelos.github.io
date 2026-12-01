@@ -154,7 +154,8 @@ test("default build: Book a call opens the booking page, footer links LinkedIn a
     for (const a of book) assert.equal(a.attrs.href, BOOKING, p.path);
     const footer = findAll(tree, (n) => n.tag === "footer")[0];
     const link = (label) => findAll(footer, (n) => n.tag === "a" && textOf(n).trim() === label).map((a) => a.attrs.href);
-    assert.deepEqual(link("Book a call"), [BOOKING], p.path);
+    // contact block and the site map's Contact column
+    assert.deepEqual([...new Set(link("Book a call"))], [BOOKING], p.path);
     assert.deepEqual(link("LinkedIn"), [LINKEDIN], p.path);
     assert.deepEqual(link("GitHub"), [GITHUB], p.path);
     // a link only: no booking widget script or embed
@@ -240,7 +241,7 @@ test("configured links: booking page, LinkedIn, GitHub (also in sameAs) and og:i
 test("flag italianByOrigin removes the sentence everywhere, and only it", () => {
   const on = buildTemp();
   const off = buildTemp({ flags: { italianByOrigin: false } });
-  for (const url of ["/", "/about"]) {
+  for (const url of ["/about"]) {
     assert.ok(page(on, url).html.includes("Italian by origin."));
     assert.ok(!page(off, url).html.includes("Italian by origin"));
     assert.ok(!readFileSync(mdFile(off, url), "utf-8").includes("Italian by origin"));

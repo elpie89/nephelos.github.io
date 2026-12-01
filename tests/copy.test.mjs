@@ -105,8 +105,8 @@ for (const p of PAGES) {
     assert.ok(md.includes("[hello@nephelos.com](mailto:hello@nephelos.com)"), "contact email");
     assert.ok(md.endsWith("\n\nLuca Pierabella · Bordeaux, France\n"), md.slice(-120));
     const { tree } = page(out, p.url);
-    const ft = findAll(tree, (n) => classes(n).includes("ft"))[0];
-    const devlog = findAll(ft, (n) => n.tag === "a" && n.attrs.href === DEVLOG_URL);
+    const map = findAll(tree, (n) => n.tag === "nav" && n.attrs["aria-label"] === "Site map")[0];
+    const devlog = findAll(map, (n) => n.tag === "a" && n.attrs.href === DEVLOG_URL);
     assert.equal(devlog.length, 1);
     assert.equal(norm(textOf(devlog[0])), "Hectiq Devlog");
   });

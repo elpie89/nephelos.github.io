@@ -58,12 +58,6 @@
     "credit": "Image: Hectiq",
     "sizes": "(max-width: 760px) 100vw, 1200px"
   },
-  "los-pingheros-hero": {
-    "src": "/assets/img/hectiq/los-pingheros-hero",
-    "alt": "Los Pingheros: cartoon penguin characters fighting with snowballs in a Mexican town",
-    "credit": "Image: Hectiq",
-    "sizes": "(max-width: 760px) 100vw, 1200px"
-  },
   "painted-kingdoms-7-thumb": {
     "src": "/assets/img/hectiq/painted-kingdoms-7-thumb",
     "full": "/assets/img/hectiq/painted-kingdoms-7-full.jpg",

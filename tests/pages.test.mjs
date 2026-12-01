@@ -39,10 +39,15 @@ test("GitHub Pages layout: every non-root page is <path>.html, no page directory
     "no <path>/index.* but the redirects");
   assert.ok(files.includes("about.html") && files.includes("work/luxottica.html") && files.includes("index.html"));
   assert.ok(files.includes("about.md") && files.includes("work/luxottica.md") && files.includes("index.md"));
-  // no directory named like a page: GitHub Pages would answer /about with a 301 to /about/
-  for (const p of PAGES.filter((x) => x.url !== "/")) {
+  // no directory named like a page: GitHub Pages would answer /about with a 301 to /about/. /work and /writing are
+  // the exception: their folders hold the case, archive and article pages (and the redirect of the old /writing/), and
+  // Pages serves /work from work.html when both exist.
+  const FOLDERS = ["/work", "/writing"];
+  for (const p of PAGES.filter((x) => x.url !== "/" && !FOLDERS.includes(x.url))) {
     assert.ok(!existsSync(join(out, p.url.slice(1))), `${p.url} is a directory`);
   }
+  for (const f of FOLDERS) assert.ok(files.includes(`${f.slice(1)}.html`), `${f} is served from ${f.slice(1)}.html`);
+  assert.ok(!files.includes("work/index.html"), "no index in the work folder");
 });
 
 for (const p of PAGES) {

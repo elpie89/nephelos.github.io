@@ -69,7 +69,7 @@ test("preview serves the markdown copies, llms.txt, sitemap and assets with thei
 });
 
 test("preview answers 404 outside the build and for hidden files, 405 for writes", async () => {
-  for (const path of ["/nope", "/about/", "/about/index.html", "/work", "/work/", "/about.md/", "/../package.json", "/%2e%2e/package.json", "/assets/%2e%2e/%2e%2e/build.mjs",
+  for (const path of ["/nope", "/about/", "/about/index.html", "/work/archive", "/work/archive/", "/work/", "/about.md/", "/../package.json", "/%2e%2e/package.json", "/assets/%2e%2e/%2e%2e/build.mjs",
     "/.site-build", "/%00", "/%E0%A4%A"]) {
     const r = await get(path);
     assert.equal(r.status, 404, path);

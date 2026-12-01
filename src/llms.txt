@@ -6,6 +6,7 @@ Luca writes in English. Contact: hello@nephelos.com.
 
 ## Work
 
+- [All work](https://pierabellaluca.com/work.md): the three selected cases, other projects, and the original pages of the earlier projects, 2016-2019.
 - [Luxottica: tools and 3D pipelines](https://pierabellaluca.com/work/luxottica.md): 3ds Max plugins for 100+ artists since 2022; photogrammetry, Gaussian splatting and AI pipelines.
 - [Microsoft Flight Simulator](https://pierabellaluca.com/work/flight-simulator.md): 3ds Max tools and the glTF pipeline, at Asobo Studio.
 - [HoloLens for industry](https://pierabellaluca.com/work/hololens.md): mixed-reality apps for industrial, medical and tourism clients, at Asobo Studio.
@@ -19,6 +20,10 @@ Luca writes in English. Contact: hello@nephelos.com.
 ## Nephelos
 
 - [Digital sovereignty, in practice](https://pierabellaluca.com/nephelos.md): own infrastructure, European providers where it matters, AI agents with data boundaries.
+
+## Writing
+
+- [All writing](https://pierabellaluca.com/writing.md): the Hectiq Devlog, and Luca's older articles on 3ds Max tools, shaders and pipelines, 2013-2019.
 
 ## Optional
 
