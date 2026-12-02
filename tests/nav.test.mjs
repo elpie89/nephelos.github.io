@@ -121,6 +121,9 @@ test("/work: Also is three cards built like the case cards; Hectiq links to /fou
   cards.forEach((c, i) => assertCaseLike(c, `Also ${i + 1}`));
   assert.deepEqual(cards.map((c) => (c.tag === "a" ? c.attrs.href : null)), ["/founder", null, null]);
   assert.equal(tag(cards[0], "img").length, 1, "Hectiq has a picture");
+  // full width on the phone like the other cards, not the 56 px thumbnail of the home page
+  assert.equal(tag(cards[0], "img")[0].attrs.sizes, "(max-width: 760px) 100vw, 340px", "Hectiq image sizes");
+  for (const s of tag(cards[0], "source")) assert.equal(s.attrs.sizes, "(max-width: 760px) 100vw, 340px", "Hectiq source sizes");
   const sec = findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === "also")[0];
   assert.deepEqual(links(sec).map((l) => l.href), ["/founder"]);
   assert.equal(byClass(sec, "al").length + byClass(sec, "als").length, 0, "no more small boxes");
@@ -264,9 +267,11 @@ CASES.forEach((url, i) => {
 });
 
 for (const p of PROJECTS) {
-  test(`${p.url}: All work at the end`, () => {
+  // the nav is named after the section of /work the page is listed under
+  const section = CASES.includes(p.parent) ? "Earlier projects" : "Earlier Unity work";
+  test(`${p.url}: All work at the end, in a nav named ${section}`, () => {
     const m = main(page(out, p.url).tree);
-    const nav = navLabelled(m, "Earlier projects");
+    const nav = navLabelled(m, section);
     assert.equal(nav.length, 1);
     assert.deepEqual(links(nav[0]).map((l) => [l.text, l.href]), [["All work", "/work"]]);
   });

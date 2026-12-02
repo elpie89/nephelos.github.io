@@ -251,3 +251,17 @@ test("contact: email and Book a call are buttons, LinkedIn and GitHub plain link
   const phone = mediaBlock("(max-width:760px)");
   assert.match(phone, /\.ct \.cta \.ln\{[^}]*background:none/);
 });
+
+test("the minor section of /work (Earlier Unity work) has less padding on the phone than the other sections", () => {
+  const pad = (decls) => {
+    const m = [...decls.matchAll(/padding:(\d+)px 0/g)].pop();
+    return m ? +m[1] : null;
+  };
+  assert.equal(pad(declsOf(topLevel(), ".sec.sec-m")), 64, "64px on desktop");
+  const phone = mediaBlock("(max-width:760px)");
+  const sec = pad(declsOf(phone, ".sec"));
+  const minor = pad(declsOf(phone, ".sec.sec-m"));
+  assert.ok(sec, "a phone padding for .sec");
+  assert.ok(minor !== null, "a phone padding for .sec.sec-m");
+  assert.ok(minor < sec, `.sec.sec-m ${minor}px < .sec ${sec}px on the phone`);
+});

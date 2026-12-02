@@ -23,6 +23,34 @@ test("render substitutes variables, urls, includes and flags", () => {
   assert.match(render("{{include:arrow}}", ctx()), /^<svg class="ar"/);
 });
 
+test("render numbers the images in page order: a picture inside a partial comes before one written after it", () => {
+  const html = render("{{include:case-cards}}<p>{{picture:painted-kingdoms-7}}</p>", ctx());
+  const imgs = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 4, "three case cards and the picture after them");
+  assert.match(imgs[0], /luxottica/, "the first image of the page is the first card's");
+  assert.ok(!imgs[0].includes('loading="lazy"'), "the first image (in the partial) loads eagerly");
+  assert.match(imgs[3], /painted-kingdoms-7/);
+  assert.ok(imgs[3].includes('loading="lazy"'), "the picture written after the partial loads lazily");
+});
+
+test("an archived project's parent must be a case page or work", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plsite-parent-"));
+  try {
+    const file = join(dir, "projects.json");
+    const entry = (parent) => [{ slug: "x", title: "X", date: "2017-05", lang: "en", oldPath: "/portfolio/x/", parent }];
+    for (const ok of ["hololens", "flight-simulator", "luxottica", "work"]) {
+      writeFileSync(file, JSON.stringify(entry(ok)));
+      assert.equal(B.loadCollection("archive", file)[0].parent, ok);
+    }
+    for (const bad of ["about", "founder", "home", "writing", "nope", undefined]) {
+      writeFileSync(file, JSON.stringify(entry(bad)));
+      assert.throws(() => B.loadCollection("archive", file), /parent must be a case page id or work/, String(bad));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("render fails on anything unknown", () => {
   assert.throws(() => render("{{nope}}", ctx()), /unknown placeholder/);
   assert.throws(() => render("{{url:nope}}", ctx()), /unknown page/);
