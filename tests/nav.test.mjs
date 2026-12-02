@@ -25,13 +25,17 @@ const links = (n) => tag(n, "a").map((a) => ({ text: text(a), href: a.attrs.href
 const main = (tree) => tag(tree, "main")[0];
 const navLabelled = (tree, label) => findAll(tree, (n) => n.tag === "nav" && n.attrs["aria-label"] === label);
 
-const CASES = ["/work/luxottica", "/work/flight-simulator", "/work/hololens"];
+// The cases, in the order of /work and of the Previous / Next loop; the home shows the first three only
+const CASES = ["/work/luxottica", "/work/flight-simulator", "/work/hololens", "/work/design-connected"];
+const HOME_CASES = CASES.slice(0, 3);
 const CASE_TITLES = {
   "/work/luxottica": "Luxottica: tools and 3D pipelines for 100+ artists",
   "/work/flight-simulator": "Microsoft Flight Simulator: the glTF pipeline",
   "/work/hololens": "HoloLens for industry",
+  "/work/design-connected": "Design Connected: Connecter for 3ds Max",
 };
-const CASE_CRUMBS = { "/work/luxottica": "Luxottica", "/work/flight-simulator": "Flight Simulator", "/work/hololens": "HoloLens for industry" };
+const CASE_CRUMBS = { "/work/luxottica": "Luxottica", "/work/flight-simulator": "Flight Simulator", "/work/hololens": "HoloLens for industry",
+  "/work/design-connected": "Design Connected" };
 // The original project pages listed under Earlier projects on /work: those of the case pages
 const EARLIER = PROJECTS.filter((p) => CASES.includes(p.parent));
 // The earlier Unity pages, a minor section at the end of /work
@@ -89,14 +93,15 @@ for (const url of ALL) {
 
 // ---------------------------------------------------------------- /work
 
-test("/work: Selected cases, Also, Earlier projects and Earlier Unity work, with a jump link to each", () => {
+test("/work: Selected cases with the earlier projects under them, then Also and Earlier Unity work, with a jump link to each", () => {
   const { tree } = page(out, "/work");
   const m = main(tree);
   const ids = findAll(m, (n) => n.tag === "section" && n.attrs.id).map((n) => n.attrs.id);
-  assert.deepEqual(ids, ["cases", "also", "earlier", "unity"]);
+  assert.deepEqual(ids, ["cases", "also", "unity"]);
   const jump = navLabelled(m, "On this page");
   assert.equal(jump.length, 1);
-  assert.deepEqual(links(jump[0]).map((l) => l.href), ["#cases", "#also", "#earlier", "#unity"]);
+  assert.deepEqual(links(jump[0]).map((l) => [l.text, l.href]), [["Selected cases 4", "#cases"], ["Earlier projects 9", "#earlier"],
+    ["Also 1", "#also"], ["Earlier Unity work 5", "#unity"]]);
   const headings = findAll(m, (n) => n.tag === "h2").map(text);
   assert.ok(headings.includes("Selected cases"));
   assert.ok(headings.includes("Also"));
@@ -104,8 +109,32 @@ test("/work: Selected cases, Also, Earlier projects and Earlier Unity work, with
   assert.ok(headings.includes("Earlier Unity work"));
 });
 
+test("/work: Earlier projects is a sub-heading of the cases section, after the case cards, styled as an eyebrow", () => {
+  const sec = findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === "cases")[0];
+  const w = sec.children.find((c) => c.tag);
+  const kids = w.children.filter((c) => c.tag);
+  const at = (pred) => kids.findIndex(pred);
+  const caseList = at((n) => n.tag === "ul" && classes(n).includes("big"));
+  const earlier = at((n) => n.attrs.id === "earlier");
+  assert.ok(caseList >= 0 && earlier > caseList, "the earlier projects come after the case cards");
+  assert.equal(kids[earlier].tag, "h2");
+  assert.ok(classes(kids[earlier]).includes("eb"), "same eyebrow style");
+  assert.equal(text(kids[earlier]), "Earlier projects · 2016-2019");
+  assert.ok(classes(kids[earlier + 1]).includes("intro"), "then the intro line");
+  assert.equal(kids[earlier + 2].tag, "ul", "then the cards");
+  assert.ok(text(kids[earlier + 3]).startsWith("Flight Simulator image: Microsoft / Asobo Studio · Images: HoloForge"), "then the credit");
+});
+
+/** The section of /work with this id. */
+const section = (id) => findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === id)[0];
+/** The two card lists of the cases section: the cases, then the earlier projects. */
+const caseLists = () => tag(section("cases"), "ul").filter((n) => classes(n).includes("ccs"));
 /** The cards of a section of /work: the .cc elements, links or not. */
-const sectionCards = (id) => byClass(findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === id)[0], "cc");
+const sectionCards = (id) => {
+  if (id === "cases") return byClass(caseLists()[0], "cc");
+  if (id === "earlier") return byClass(caseLists()[1], "cc");
+  return byClass(section(id), "cc");
+};
 /** The parts of a card shared with the case cards: image box, label row, title. */
 function assertCaseLike(card, where) {
   const kids = card.children.filter((c) => c.tag);
@@ -114,12 +143,12 @@ function assertCaseLike(card, where) {
   assert.equal(tag(card, "h3").length, 1, `${where}: a title`);
 }
 
-test("/work: Also is three cards built like the case cards; Hectiq links to /founder, MSC and Design Connected have no page", () => {
+test("/work: Also is the Hectiq card alone, built like the case cards, linking to /founder; no MSC card", () => {
   const cards = sectionCards("also");
-  assert.equal(cards.length, 3);
-  assert.deepEqual(cards.map((c) => text(tag(c, "h3")[0])), ["Hectiq", "MSC cruise ships", "Design Connected"]);
+  assert.equal(cards.length, 1);
+  assert.deepEqual(cards.map((c) => text(tag(c, "h3")[0])), ["Hectiq"]);
   cards.forEach((c, i) => assertCaseLike(c, `Also ${i + 1}`));
-  assert.deepEqual(cards.map((c) => (c.tag === "a" ? c.attrs.href : null)), ["/founder", null, null]);
+  assert.deepEqual(cards.map((c) => (c.tag === "a" ? c.attrs.href : null)), ["/founder"]);
   assert.equal(tag(cards[0], "img").length, 1, "Hectiq has a picture");
   // full width on the phone like the other cards, not the 56 px thumbnail of the home page
   assert.equal(tag(cards[0], "img")[0].attrs.sizes, "(max-width: 760px) 100vw, 340px", "Hectiq image sizes");
@@ -128,13 +157,18 @@ test("/work: Also is three cards built like the case cards; Hectiq links to /fou
   assert.deepEqual(links(sec).map((l) => l.href), ["/founder"]);
   assert.equal(byClass(sec, "al").length + byClass(sec, "als").length, 0, "no more small boxes");
   const md = readFileSync(mdFile(out, "/work"), "utf-8");
-  assert.ok(md.includes("\n**MSC cruise ships.** Real-time content"), "a card without a page: one paragraph");
-  assert.ok(md.includes("\n**Design Connected.** Design Connected sells"), "a card without a page: one paragraph");
-  assert.ok(!/^#+ (MSC|Design Connected)/m.test(md), "not a heading");
+  assert.ok(!md.includes("MSC cruise ships") && !md.includes("Real-time content for the live shows"), "no MSC card in the markdown copy");
+  assert.ok(!norm(plainText(main(page(out, "/work").tree))).includes("MSC"), "no MSC card on /work");
+});
+
+test("home and Work with me keep their MSC mentions", () => {
+  assert.ok(norm(plainText(main(page(out, "/").tree))).includes("MSC"), "home clients");
+  assert.ok(norm(plainText(main(page(out, "/work-with-me").tree))).includes("MSC"), "Work with me proof line");
 });
 
 test("/work: Earlier projects is nine cards like the case cards, one per original project page, no table", () => {
   const cards = sectionCards("earlier");
+  assert.equal(caseLists().length, 2, "the cases, then the earlier projects");
   assert.equal(EARLIER.length, 9);
   assert.deepEqual(cards.map((c) => c.attrs.href), EARLIER.map((p) => p.url));
   cards.forEach((c, i) => {
@@ -143,8 +177,7 @@ test("/work: Earlier projects is nine cards like the case cards, one per origina
     assert.equal(text(tag(c, "h3")[0]), EARLIER_NAMES[i]);
     assert.ok(text(byClass(c, "cs-m")[0]).startsWith(EARLIER[i].date.slice(0, 4)), `${EARLIER[i].url}: the year first`);
   });
-  const sec = findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === "earlier")[0];
-  assert.equal(tag(sec, "table").length, 0);
+  assert.equal(tag(section("cases"), "table").length, 0);
   const md = readFileSync(mdFile(out, "/work"), "utf-8");
   for (const p of EARLIER) assert.ok(md.includes(`](${SITE}${p.url})`), `markdown links ${p.url}`);
   assert.ok(!/\bClient\b/.test(md), "no Client column in the markdown copy");
@@ -166,16 +199,36 @@ test("/about: the earlier Unity work moved to /work", () => {
   for (const p of UNITY) assert.ok(!links(main(tree)).some((l) => l.href === p.url), p.url);
 });
 
-test("/work: the three cases as cards with an image, a result line and Read the case", () => {
-  const { tree } = page(out, "/work");
-  const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "cases")[0];
-  const cards = byClass(sec, "cc");
+test("/work: the four cases as cards with an image, a result line and Read the case", () => {
+  const cards = sectionCards("cases");
   assert.deepEqual(cards.map((c) => c.attrs.href), CASES);
   cards.forEach((c, i) => {
     assert.equal(tag(c, "img").length, 1, `${CASES[i]}: an image`);
     assert.ok(text(c).includes(CASE_TITLES[CASES[i]]), CASE_TITLES[CASES[i]]);
     assert.ok(text(c).endsWith("Read the case"), text(c));
+    assert.ok(text(byClass(c, "cs-m")[0]).startsWith(`Case 0${i + 1} `), `${CASES[i]}: Case 0${i + 1}`);
   });
+});
+
+test("/work: Design Connected is Case 04, with the Connecter capture and its result line", () => {
+  const c = sectionCards("cases")[3];
+  assert.equal(c.attrs.href, "/work/design-connected");
+  assert.deepEqual(byClass(c, "cs-m")[0].children.filter((x) => x.tag).map(text), ["Case 04", "Design Connected · 2021-2023"]);
+  assert.equal(text(tag(c, "h3")[0]), "Design Connected: Connecter for 3ds Max");
+  assert.match(tag(c, "img")[0].attrs.src, /^\/assets\/img\/design-connected\/connecter-add-asset-\d+\.jpg$/);
+  assert.equal(text(byClass(c, "cc-r")[0]), "A new release of the plugin with more features, then support and improvements until 2023.");
+  const md = readFileSync(mdFile(out, "/work"), "utf-8");
+  assert.ok(md.includes(`](${SITE}/work/design-connected)`), "the markdown copy links the case");
+});
+
+test("/work/design-connected: Case 04 meta, two figures, At a glance, no original project pages", () => {
+  const { tree } = page(out, "/work/design-connected");
+  const m = main(tree);
+  assert.deepEqual(byClass(m, "cs-m")[0].children.filter((x) => x.tag).map(text), ["Case 04", "Design Connected", "2021-2023"]);
+  assert.equal(text(tag(m, "h1")[0]), "Connecter, the 3ds Max plugin of Design Connected");
+  assert.equal(tag(m, "figure").length, 2);
+  assert.ok(!text(m).includes("Original project pages"));
+  assert.equal(byClass(m, "arcs").length, 0);
 });
 
 // ---------------------------------------------------------------- /writing
@@ -315,6 +368,13 @@ test("the site map links every page but the home, Founder and Investor included,
   assert.ok(!md.includes("Site map") && !md.includes(`[All work](${SITE}/work)`), "the site map is not in the markdown copy");
 });
 
+test("the Work column of the site map: All work, the four cases in order, Earlier projects", () => {
+  const map = navLabelled(tag(page(out, "/about").tree, "footer")[0], "Site map")[0];
+  const col = tag(map, "ul").find((u) => u.attrs["aria-labelledby"] === "smap-work");
+  assert.deepEqual(links(col).map((l) => [l.text, l.href]), [["All work", "/work"], ...CASES.map((u) => [CASE_CRUMBS[u], u]),
+    ["Earlier projects", "/work#earlier"]]);
+});
+
 // ---------------------------------------------------------------- home
 
 test("home: short; the cases, Also and the long texts of the other pages are no longer on it", () => {
@@ -342,10 +402,10 @@ test("home: Selected work, three cards with image, title, result and Read the ca
   assert.ok(sec, "a Selected work section");
   assert.equal(text(findAll(sec, (n) => n.attrs.id === "selected-h")[0]), "Selected work");
   const cards = byClass(sec, "cc");
-  assert.deepEqual(cards.map((c) => c.attrs.href), CASES);
+  assert.deepEqual(cards.map((c) => c.attrs.href), HOME_CASES, "the first three cases only");
   cards.forEach((c, i) => {
     assert.equal(tag(c, "img").length, 1);
-    assert.ok(text(c).includes(CASE_TITLES[CASES[i]]));
+    assert.ok(text(c).includes(CASE_TITLES[HOME_CASES[i]]));
     assert.ok(text(c).endsWith("Read the case"));
   });
   assert.ok(links(sec).some((l) => l.text === "All work" && l.href === "/work"));
@@ -390,10 +450,11 @@ for (const p of PAGES) {
 
 // ---------------------------------------------------------------- machines
 
-test("sitemap.xml and llms.txt include /work and /writing", () => {
+test("sitemap.xml and llms.txt include /work, /writing and every case, each with its markdown copy", () => {
   const xml = readFileSync(join(out, "sitemap.xml"), "utf-8");
   const llms = readFileSync(join(out, "llms.txt"), "utf-8");
-  for (const u of ["/work", "/writing"]) {
+  for (const u of ["/work", "/writing", ...CASES]) {
+    assert.ok(readFileSync(mdFile(out, u), "utf-8").length > 0, `${u}.md`);
     assert.ok(xml.includes(`<loc>${SITE}${u}</loc>`), `sitemap ${u}`);
     assert.ok(llms.includes(`(${SITE}${u}.md)`), `llms.txt ${u}.md`);
   }

@@ -18,10 +18,11 @@ after(cleanup);
 const PAGES = {
   // four thumbnails and the images of the three case cards, no figure
   "/": { figures: 0, images: 7 },
-  "/work": { figures: 0, images: 13 },
+  "/work": { figures: 0, images: 14 },
   "/work/luxottica": { figures: 2, images: 3 },
   "/work/flight-simulator": { figures: 3, images: 5 },
   "/work/hololens": { figures: 2, images: 11 },
+  "/work/design-connected": { figures: 2, images: 2 },
   "/founder": { figures: 3, images: 9 },
   "/nephelos": { figures: 1, images: 1 },
 };
@@ -209,7 +210,7 @@ const chainOf = (tree, pred) => {
   return null;
 };
 
-for (const url of ["/work/flight-simulator", "/work/luxottica", "/work/hololens", "/founder", "/nephelos"]) {
+for (const url of ["/work/flight-simulator", "/work/luxottica", "/work/hololens", "/work/design-connected", "/founder", "/nephelos"]) {
   test(`${url}: the figure under the title keeps its space from the heading (40 px, 24 px on a phone)`, () => {
     const { tree } = page(out, url);
     const chain = chainOf(tree, (n) => n.tag === "figure" && cls(n).includes("cs-fig"));

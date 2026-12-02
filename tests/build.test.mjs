@@ -158,8 +158,9 @@ test("config: defaults, validation and the Book a call fallback", () => {
   assert.throws(() => loadConfig({ ...CONFIG, ogImage: "http://example.org/og.png" }), /https URL/);
 });
 
-test("the pages of the build are the eleven of the page table", () => {
+test("the pages of the build are the twelve of the page table", () => {
   assert.deepEqual(PAGES.map((p) => p.path), ["/", "/work", "/work/luxottica", "/work/flight-simulator", "/work/hololens",
+    "/work/design-connected",
     "/writing", "/founder", "/nephelos", "/investor", "/work-with-me", "/about"]);
 });
 

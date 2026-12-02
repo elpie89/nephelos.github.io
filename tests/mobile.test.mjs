@@ -163,7 +163,7 @@ test("home: three case cards, no article cards, nothing folded", () => {
 
 // ---------------------------------------------------------------- case pages
 
-for (const url of ["/work/luxottica", "/work/flight-simulator", "/work/hololens"]) {
+for (const url of ["/work/luxottica", "/work/flight-simulator", "/work/hololens", "/work/design-connected"]) {
   test(`${url}: Problem, What I did and Result in an "At a glance" <details>`, () => {
     const { tree } = page(out, url);
     const aside = byClass(tree, "cs-a")[0];

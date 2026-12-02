@@ -24,8 +24,8 @@ const KNOWN_LONG_DESCRIPTIONS = {
 const OG_VARIANT = { "/nephelos": "og-nephelos.png", "/work/luxottica": "og-luxottica.png" };
 const OG_ALT = "Luca Pierabella, engineer, founder and private investor. I build tools people use every day.";
 
-test("the page table has the eleven pages", () => {
-  assert.equal(PAGES.length, 11);
+test("the page table has the twelve pages", () => {
+  assert.equal(PAGES.length, 12);
 });
 
 test("GitHub Pages layout: every non-root page is <path>.html, no page directory with an index.html", () => {

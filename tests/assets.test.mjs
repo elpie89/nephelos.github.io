@@ -146,13 +146,19 @@ test("the stylesheet has no rule left for the old mark", () => {
 
 // Layouts of the old home and case pages that no page uses any more.
 const RETIRED = ["lux", "cl", "sm-c", "two", "pdr", "pdr-3", "pdr-d", "also", "card-fig", "gms", "hq-s", "ow-m", "ab",
-  "ep", "ep-k", "al", "als", "al-t", "ocs", "oc", "oc-i", "oc-t"];
+  "ep", "ep-k", "al", "als", "al-t", "ocs", "oc", "oc-i", "oc-t", "fth-n"];
 test("the stylesheet has no rule left for the retired layouts, and no page uses them", () => {
   const html = PAGES.map((p) => page(out, p.url).html).join("\n");
   for (const c of RETIRED) {
     assert.ok(!new RegExp(`\\.${c}(?![\\w-])`).test(CSS), `site.css: .${c}`);
     assert.ok(!new RegExp(`class="(?:[^"]*\\s)?${c}(?:\\s[^"]*)?"`).test(html), `a page uses .${c}`);
   }
+});
+
+test("every card is a link: no rule left for cards without a page", () => {
+  const html = PAGES.map((p) => page(out, p.url).html).join("\n");
+  assert.ok(!/<div class="cc[ "]/.test(html), "a card without a link");
+  assert.ok(!/div\.cc\b/.test(CSS), "site.css: div.cc");
 });
 
 test("data-nomd label classes: every one is in use on a built page", () => {
