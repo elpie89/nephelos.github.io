@@ -131,9 +131,13 @@ for (const p of PROJECTS) {
 const BY_SRC = new Map(Object.values(FIGURES).filter((f) => f.credit).map((f) => [f.src, f.credit]));
 const figSrc = (src) => src.replace(/-(\d+|full)\.(jpg|webp|avif)$/, "");
 const author = (credit) => credit.replace(/^Image:\s*/, "").split(" / ")[0];
+// A credit line is an element whose own text opens with the credit ("Image: ...", "Flight Simulator image: ..."), so
+// a wrapper holding a title and a credit line never counts.
+const isCreditLine = (n) => ["div", "p", "span", "small", "figcaption"].includes(n.tag)
+  && /^[^:]{0,40}\bimages?:/i.test(norm(textOf(n)));
 const creditLines = (box) => [...walkUp(box)].map(([n]) => n)
-  .filter((n) => ["div", "p", "span", "small"].includes(n.tag) && /\bimages?:/i.test(textOf(n)))
-  .map((n) => norm(textOf(n))).join(" | ");
+  .filter(isCreditLine)
+  .map((n) => norm(textOf(n)).match(/^[^:]{0,40}\bimages?:(.*)$/i)[1]).join(" | ");
 
 test("every built page: each credited picture of figures.json has its credit in its caption or its section", () => {
   const pages = [...walk(out)].filter((f) => f.endsWith(".html"));
