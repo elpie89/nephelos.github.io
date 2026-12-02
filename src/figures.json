@@ -58,18 +58,19 @@
     "credit": "Image: Hectiq",
     "sizes": "(max-width: 760px) 100vw, 1200px"
   },
-  "los-pingheros-hero": {
-    "src": "/assets/img/hectiq/los-pingheros-hero",
-    "alt": "Los Pingheros: cartoon penguin characters fighting with snowballs in a Mexican town",
-    "credit": "Image: Hectiq",
-    "sizes": "(max-width: 760px) 100vw, 1200px"
-  },
   "painted-kingdoms-7-thumb": {
     "src": "/assets/img/hectiq/painted-kingdoms-7-thumb",
     "full": "/assets/img/hectiq/painted-kingdoms-7-full.jpg",
     "alt": "Painted Kingdoms: a giant paint flower blooms on an island surrounded by water",
     "credit": "Image: Hectiq",
     "sizes": "(max-width: 760px) 56px, (max-width: 1040px) 45vw, 300px"
+  },
+  "painted-kingdoms-7-cover": {
+    "src": "/assets/img/hectiq/painted-kingdoms-7-thumb",
+    "full": "/assets/img/hectiq/painted-kingdoms-7-full.jpg",
+    "alt": "Painted Kingdoms: a giant paint flower blooms on an island surrounded by water",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 340px"
   },
   "painted-kingdoms-3": {
     "src": "/assets/img/hectiq/painted-kingdoms-3",
@@ -143,6 +144,28 @@
     "src": "/assets/img/hololens/mont-saint-michel-textures",
     "alt": "A folder with the 21 textures of the scan, each 16K by 16K",
     "caption": "The scan came with 21 textures of 16K by 16K. My capture, 2018.",
+    "own": true
+  },
+  "connecter-add-asset": {
+    "src": "/assets/img/design-connected/connecter-add-asset",
+    "full": "/assets/img/design-connected/connecter-add-asset-full.jpg",
+    "alt": "Connecter in 3ds Max: the Add Asset dialog with name, tags, save location, previews and external files, over an interior scene",
+    "caption": "Connecter in 3ds Max: adding a model to the library, with its previews and external files. My capture, 2022.",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 1120px"
+  },
+  "connecter-add-asset-card": {
+    "src": "/assets/img/design-connected/connecter-add-asset",
+    "full": "/assets/img/design-connected/connecter-add-asset-full.jpg",
+    "alt": "Connecter in 3ds Max: the Add Asset dialog with name, tags, save location, previews and external files, over an interior scene",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 560px"
+  },
+  "connecter-advanced": {
+    "src": "/assets/img/design-connected/connecter-advanced",
+    "full": "/assets/img/design-connected/connecter-advanced-full.jpg",
+    "alt": "Connecter's asset options: what to reset, how previews are generated, custom scripts and file numbering",
+    "caption": "The options of an asset: what to reset, how previews are made, scripts to run before saving. My capture, 2022.",
     "own": true
   },
   "mont-saint-michel-cover": {

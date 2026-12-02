@@ -12,8 +12,8 @@
 //   assets/             CSS, fonts, favicon, share images (og/)
 //
 // Template syntax (src/*.html): {{name}} (a variable of the page), {{include:partial}}, {{url:pageId}},
-// {{navcur:pageId}} (aria-current on the current page), {{figure:id}} and {{picture:id}} (an image of
-// src/figures.json, see figureHtml) and {{#if flag}}...{{/if}} (no nesting).
+// {{navcur:pageId}} (aria-current on the current page, or on the menu item of its section), {{figure:id}} and
+// {{picture:id}} (an image of src/figures.json, see figureHtml) and {{#if flag}}...{{/if}} (no nesting).
 // Anything left unresolved fails the build. So does any U+2014 (em dash) or editorial note in the output.
 import {
   readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, statSync, existsSync, rmSync, renameSync, copyFileSync,
@@ -46,6 +46,16 @@ export const escHtml = (s) =>
 export const PAGES = readJson(join(SRC, "pages.json"));
 const PAGE_BY_ID = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 for (const p of PAGES) validatePagePath(p.path); // before anything is written from them
+// The sections of the main menu a page can belong to (pages.json "nav"), with the label of their breadcrumb.
+export const NAV_SECTIONS = { work: "Work", writing: "Writing", about: "About" };
+for (const p of PAGES) {
+  if (p.nav !== undefined && !(Object.hasOwn(NAV_SECTIONS, p.nav) && Object.hasOwn(PAGE_BY_ID, p.nav))) {
+    throw new Error(`pages.json ${p.id}: nav must be one of ${Object.keys(NAV_SECTIONS).join(", ")}`);
+  }
+  if (p.crumb !== undefined && (typeof p.crumb !== "string" || !p.nav)) throw new Error(`pages.json ${p.id}: crumb needs a nav`);
+}
+// The case pages, in the order of their Previous / Next links: the pages with a card title.
+export const CASES = PAGES.filter((p) => p.card);
 
 /**
  * Content imported from the old site, kept as it was published: an index (JSON) and one HTML body per entry,
@@ -80,7 +90,10 @@ export function loadCollection(name, file = join(SRC, name, COLLECTIONS[name].in
     if (!kind.date.test(a.date) || Number.isNaN(Date.parse(a.date))) throw new Error(`${where}: bad date`);
     if (!["en", "it"].includes(a.lang)) throw new Error(`${where}: lang must be en or it`);
     if (typeof a.oldPath !== "string" || !kind.oldPath.test(a.oldPath)) throw new Error(`${where}: bad oldPath`);
-    if (kind.parent && !Object.hasOwn(PAGE_BY_ID, a.parent)) throw new Error(`${where}: parent must be a page id`);
+    // listed on /work under Earlier projects (a case page) or Earlier Unity work ("work")
+    if (kind.parent && a.parent !== "work" && !CASES.some((c) => c.id === a.parent)) {
+      throw new Error(`${where}: parent must be a case page id or work`);
+    }
     if (slugs.has(a.slug) || olds.has(a.oldPath)) throw new Error(`${where}: duplicate`);
     slugs.add(a.slug);
     olds.add(a.oldPath);
@@ -93,12 +106,10 @@ export const ARTICLES = loadArticles();
 /** Every imported collection, with its entries. */
 export const PROJECTS = loadCollection("archive");
 export const IMPORTED = [{ name: "writing", entries: ARTICLES }, { name: "archive", entries: PROJECTS }];
-// The back link of an archived project page: the short name of its case page.
-const CASE_LABELS = { "flight-simulator": "Microsoft Flight Simulator", hololens: "HoloLens for industry" };
-// The old blog index (/writing/) now points to the Writing section of the home page.
-export const OLD_WRITING_INDEX = { from: "/writing/", to: "/#writing", title: "Writing" };
+// The old blog index (/writing/) now points to the Writing page.
+export const OLD_WRITING_INDEX = { from: "/writing/", to: "/writing", title: "Writing" };
 // The old portfolio index (/portfolio/) now points to the HoloLens case page, which lists most of its projects.
-export const OLD_PORTFOLIO_INDEX = { from: "/portfolio/", to: "/work/hololens", title: CASE_LABELS.hololens };
+export const OLD_PORTFOLIO_INDEX = { from: "/portfolio/", to: "/work/hololens", title: "HoloLens for industry" };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
   "November", "December"];
@@ -216,6 +227,12 @@ export function pageUrl(id) {
 /** Substitutes the placeholders of `tpl` (see the header). Throws on anything unknown or left over. */
 export function render(tpl, ctx) {
   let out = tpl;
+  // partials first, so that the images are numbered in page order (the first one is not lazy)
+  for (let pass = 0; pass < 10; pass++) {
+    const before = out;
+    out = out.replace(/\{\{include:([^{}]+)\}\}/g, (_, name) => partial(name.trim()));
+    if (out === before) break;
+  }
   for (let pass = 0; pass < 10; pass++) {
     const before = out;
     out = out.replace(/\{\{#if (\w+)\}\}([\s\S]*?)\{\{\/if\}\}/g, (_, flag, inner) => {
@@ -244,7 +261,8 @@ function resolveExpr(expr, ctx) {
       return pageUrl(arg);
     case "navcur":
       pageUrl(arg);
-      return ctx.page && ctx.page.id === arg ? ' aria-current="page"' : "";
+      if (ctx.page && ctx.page.id === arg) return ' aria-current="page"';
+      return ctx.page && ctx.page.nav === arg ? ' aria-current="true"' : "";
     default:
       if (arg === null && Object.hasOwn(ctx.vars, expr)) return ctx.vars[expr];
       throw new Error(`${ctx.where}: unknown placeholder {{${expr}}}`);
@@ -539,7 +557,7 @@ export function textOf(node) {
 
 // data-nomd keeps a label out of the markdown copy. Only a span or p with one of these classes may carry it, or the
 // caption the build adds under an imported image (figcaption.fz). art-o is the "Older writing" line of an article.
-export const NOMD_CLASSES = ["eb", "cs-m", "cl", "fig", "bkp", "art-o"];
+export const NOMD_CLASSES = ["eb", "cs-m", "fig", "art-o"];
 function noMd(n) {
   if (!("data-nomd" in n.attrs)) return false;
   const cls = (n.attrs.class || "").split(/\s+/);
@@ -551,8 +569,9 @@ function noMd(n) {
 }
 // A <summary> is the toggle of a folded block ("Show 7 older articles"): the markdown copy keeps the content only.
 // The Older/Newer/All writing links at the end of an article (nav.an) are site navigation, not part of the article.
-// So is "On this page" (nav.toc), the list of its sections.
-const isArticleNav = (n) => n.tag === "nav" && (n.attrs.class || "").split(/\s+/).some((c) => c === "an" || c === "toc");
+// So are "On this page" (nav.toc, nav.jump), the breadcrumb (nav.bc) and Previous / All work / Next (nav.pn).
+const SITE_NAV = ["an", "toc", "jump", "bc", "pn"];
+const isArticleNav = (n) => n.tag === "nav" && (n.attrs.class || "").split(/\s+/).some((c) => SITE_NAV.includes(c));
 const skipMd = (n) => typeof n !== "string"
   && (n.tag === "svg" || n.tag === "script" || n.tag === "style" || n.tag === "summary" || isArticleNav(n) || noMd(n)
     || n.attrs["aria-hidden"] === "true");
@@ -575,9 +594,10 @@ function inlineMd(node, cfg) {
     const t = unbold(node.children.map((c) => inlineMd(c, cfg)).join("")).replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
     return t ? `**${t}.** ` : "";
   }
-  if (node.tag === "a" && "data-md-card" in node.attrs) {
-    // a card that is one big link: "**Label.** text [call to action](url)", without its thumbnail (span.fth)
-    const href = absUrl(node.attrs.href || "", cfg);
+  if ("data-md-card" in node.attrs) {
+    // a card that is one big link: "**Label.** text [call to action](url)", without its thumbnail (span.fth); a card
+    // that is not a link: "**Label.** text"
+    const href = node.tag === "a" ? absUrl(node.attrs.href || "", cfg) : "";
     const go = node.children.find((c) => typeof c !== "string" && c.tag === "em");
     const thumb = (c) => typeof c !== "string" && (c.attrs.class || "").split(/\s+/).includes("fth");
     const body = node.children.filter((c) => c !== go && !thumb(c)).map((c) => inlineMd(c, cfg)).join("").replace(/\s+/g, " ").trim();
@@ -631,6 +651,10 @@ function blocksMd(node, cfg, out) {
       continue;
     }
     flush();
+    if ("data-md-card" in c.attrs) {
+      out.push(inlineMd(c, cfg).replace(/\s+/g, " ").trim());
+      continue;
+    }
     const h = /^h([1-6])$/.exec(c.tag);
     if (h) out.push(`${"#".repeat(+h[1])} ${unbold(inlineMd(c, cfg)).replace(/\s+/g, " ").trim()}`);
     else if ((c.tag === "ul" || c.tag === "ol") && findAll(c, (n) => /^h[1-6]$/.test(n.tag)).length) {
@@ -745,45 +769,43 @@ function brandHtml(page) {
     : "<span><b>Luca Pierabella</b></span>";
 }
 
-// The home page shows this many older articles as cards with a thumbnail; the others are a list, folded on the phone
-// (open on desktop, see site.css).
-export const OLDER_WRITING_SHOWN = 3;
-
-/**
- * The thumbnail of an article card: its first image (cropped to 16:10 by the stylesheet), with the WebP source and
- * the srcset of the body; an article without images gets a typographic tile with its year. Decorative: no alt text.
- */
-export function articleThumb(body, a) {
-  const img = /<img\b[^>]*>/.exec(body);
-  if (!img) return `<span class="oc-i oc-t" aria-hidden="true"><b>${a.date.slice(0, 4)}</b><span lang="${a.lang}">${escHtml(a.title)}</span></span>`;
-  const attr = (tag, name) => (new RegExp(`\\s${name}="([^"]*)"`).exec(tag) || [])[1];
-  const sizes = "(max-width: 760px) 100vw, 380px";
-  const srcset = (s) => (s && /\s\d+w(,|$)/.test(s) ? ` srcset="${s}" sizes="${sizes}"` : s ? ` srcset="${s}"` : "");
-  const tag = img[0];
-  const pic = /<picture>((?:(?!<\/picture>)[\s\S])*?)<\/picture>/.exec(body);
-  const webp = pic && pic[1].includes(tag) ? /<source type="image\/webp"[^>]*>/.exec(pic[1]) : null;
-  const imgHtml = `<img src="${attr(tag, "src")}"${srcset(attr(tag, "srcset"))} width="${attr(tag, "width")}" `
-    + `height="${attr(tag, "height")}" alt="" loading="lazy" decoding="async">`;
-  const inner = webp ? `<picture><source type="image/webp"${srcset(attr(webp[0], "srcset"))}>${imgHtml}</picture>` : imgHtml;
-  return `<span class="oc-i" aria-hidden="true">${inner}</span>`;
+/** The list of the Writing page: every article, newest first, under its year, with its date and language. */
+function writingIndexHtml() {
+  const years = [...new Set(ARTICLES.map((a) => a.date.slice(0, 4)))];
+  const range = years.length > 1 ? `${years[years.length - 1]}-${years[0]}` : years[0];
+  const lists = years.map((y) => {
+    const rows = ARTICLES.filter((a) => a.date.startsWith(y)).map((a) => `<li><a href="${a.path}"><time datetime="${a.date}">`
+      + `${longDate(a.date)}</time> <span lang="${a.lang}">${escHtml(a.title)}</span>`
+      + `${a.lang === "it" ? " <small>In Italian</small>" : ""}</a></li>`);
+    return `<h3 class="ow-h" id="y${y}">${y}</h3>\n<ol class="ow" aria-labelledby="y${y}">\n${rows.join("\n")}\n</ol>`;
+  });
+  return `<h2 class="eb" id="older-h">Older writing · ${range}</h2>\n${lists.join("\n")}`;
 }
 
-/** The "Older writing" part of the home page: every article, newest first, with its date; the newest as cards. */
-function olderWritingHtml() {
-  const label = (a) => `<time datetime="${a.date}">${longDate(a.date)}</time>${a.lang === "it" ? " · In Italian" : ""}`;
-  const cards = ARTICLES.slice(0, OLDER_WRITING_SHOWN).map((a) => {
-    const body = readFileSync(join(SRC, "writing", `${a.slug}.html`), "utf-8");
-    return `<li><a class="oc" href="${a.path}">${articleThumb(body, a)}<small>${label(a)}</small> `
-      + `<b lang="${a.lang}">${escHtml(a.title)}</b></a></li>`;
+/**
+ * The breadcrumb of a page: `trail` is a list of [label, href], the last one the page itself (href null). The home is
+ * not in it: the brand in the header leads there.
+ */
+export function breadcrumbHtml(trail, lang = "en") {
+  if (!trail.length) return "";
+  const items = trail.map(([label, href], i) => {
+    if (href) return `<li><a href="${escHtml(href)}">${escHtml(label)}</a></li>`;
+    const text = i === trail.length - 1 && lang !== "en" ? `<span lang="${lang}">${escHtml(label)}</span>` : escHtml(label);
+    return `<li aria-current="page">${text}</li>`;
   });
-  const rest = ARTICLES.slice(OLDER_WRITING_SHOWN).map((a) => `<li><a href="${a.path}"><time datetime="${a.date}">${longDate(a.date)}</time> `
-    + `<span lang="${a.lang}">${escHtml(a.title)}</span>${a.lang === "it" ? " <small>(in Italian)</small>" : ""}</a></li>`);
-  let html = `<h3 class="ow-h" id="older-writing-h">Older writing</h3>\n<ol class="ocs" aria-labelledby="older-writing-h">\n${cards.join("\n")}\n</ol>`;
-  if (rest.length) {
-    html += `\n<details class="ow-m dt"><summary>Show ${rest.length} older article${rest.length > 1 ? "s" : ""}</summary>\n`
-      + `<ol class="ow" start="${OLDER_WRITING_SHOWN + 1}" aria-labelledby="older-writing-h">\n${rest.join("\n")}\n</ol>\n</details>`;
-  }
-  return html;
+  return `<nav class="bc" aria-label="Breadcrumb"><ol>${items.join("")}</ol></nav>`;
+}
+
+/** Previous case, All work, Next case at the end of a case page (the order of pages.json, in a loop). */
+function caseNavHtml(page) {
+  const i = CASES.indexOf(page);
+  if (i < 0) return "";
+  const prev = CASES[(i + CASES.length - 1) % CASES.length];
+  const next = CASES[(i + 1) % CASES.length];
+  return `<nav class="pn" aria-label="Cases">\n`
+    + `<a class="pn-p" href="${prev.path}"><small>${partial("arrow-back")} Previous case</small> <b>${escHtml(prev.card)}</b></a>\n`
+    + `<a class="pn-a" href="${pageUrl("work")}">All work</a>\n`
+    + `<a class="pn-n" href="${next.path}"><small>Next case ${partial("arrow")}</small> <b>${escHtml(next.card)}</b></a>\n</nav>`;
 }
 
 /** Older / Newer links at the end of an article (articles.json order, newest first), and the way back to the list. */
@@ -793,7 +815,7 @@ function moreWritingHtml(i) {
   const links = [];
   if (i < ARTICLES.length - 1) links.push(link(ARTICLES[i + 1], "Older"));
   if (i > 0) links.push(link(ARTICLES[i - 1], "Newer"));
-  links.push(`<a class="lk an-a" href="/#writing">All writing ${partial("arrow")}</a>`);
+  links.push(`<a class="lk an-a" href="${pageUrl("writing")}">All writing ${partial("arrow")}</a>`);
   return `<nav class="an" aria-label="More writing">\n${links.join("\n")}\n</nav>`;
 }
 
@@ -942,16 +964,18 @@ function writeSite(out, cfg) {
     linkedin: Boolean(cfg.linkedinUrl),
     github: Boolean(cfg.githubUrl),
   };
-  const olderWriting = olderWritingHtml();
+  const writingIndex = writingIndexHtml();
   /** Renders one page (a page of pages.json or an article) into the layout; writes it and its markdown copy. */
   const writePage = (page, where, content, extra = { vars: {}, flags: {}, ogType: "website" }) => {
     const canonical = cfg.siteUrl + page.path;
     const og = shareImage(page, cfg);
     const vars = {
       ogLocale: "en_US",
+      breadcrumb: "",
+      caseNav: "",
       ...extra.vars,
       ogType: extra.ogType,
-      olderWriting,
+      writingIndex,
       h1: escHtml(page.h1),
       title: escHtml(page.title),
       description: escHtml(page.description),
@@ -988,7 +1012,10 @@ function writeSite(out, cfg) {
   };
   for (const page of PAGES) {
     const content = readFileSync(join(SRC, "pages", page.file), "utf-8").replace(/\n$/, "");
-    writePage(page, `pages/${page.file}`, content);
+    const breadcrumb = page.crumb ? breadcrumbHtml([[NAV_SECTIONS[page.nav], pageUrl(page.nav)], [page.crumb, null]]) : "";
+    writePage(page, `pages/${page.file}`, content, {
+      vars: { breadcrumb, caseNav: caseNavHtml(page) }, flags: {}, ogType: "website",
+    });
   }
   // The imported pages (older writing, archived projects): one page each, and a redirect page at each old URL. Their
   // bodies are checked by checkOutput like every other page (no em dash, no editorial note): the imported text has none.
@@ -1001,14 +1028,23 @@ function writeSite(out, cfg) {
       const description = archived
         ? articleDescription(body, a.title, { minChars: 60, fallback: `${a.title}: project notes from ${longDate(a.date)}, at Asobo Studio.` })
         : articleDescription(body, a.title);
-      const page = { id: `${name}-${a.slug}`, path: a.path, h1: a.title, title, description };
-      const back = archived ? { backHref: pageUrl(a.parent), backText: CASE_LABELS[a.parent] || PAGE_BY_ID[a.parent].h1 }
-        : { backHref: "/#writing", backText: "Writing" };
+      // an archived page belongs to Work: under Earlier projects when its parent is a case page, else under Earlier
+      // Unity work (parent "work")
+      const earlier = archived && CASES.some((c) => c.id === a.parent);
+      const nav = archived ? "work" : "writing";
+      const page = { id: `${name}-${a.slug}`, path: a.path, h1: a.title, title, description, nav };
+      const trail = !archived ? [[NAV_SECTIONS.writing, pageUrl("writing")]]
+        : [[NAV_SECTIONS.work, pageUrl("work")],
+          earlier ? ["Earlier projects", `${pageUrl("work")}#earlier`] : ["Earlier Unity work", `${pageUrl("work")}#unity`]];
+      const breadcrumb = breadcrumbHtml([...trail, [a.title, null]], a.lang);
+      // named after the section of /work that lists the page
+      const allWork = `<nav class="pn pn-1" aria-label="${earlier ? "Earlier projects" : "Earlier Unity work"}">\n`
+        + `<a class="pn-a" href="${pageUrl("work")}">All work</a>\n</nav>`;
       writePage(page, `${name}/${a.slug}.html`, articleTpl, {
         ogType: "article",
         vars: {
-          ...back, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US",
-          moreWriting: archived ? "" : moreWritingHtml(i),
+          breadcrumb, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US",
+          moreWriting: archived ? allWork : moreWritingHtml(i),
           readTime: archived ? "" : ` · ${readTime(body)}`,
           toc: articleToc(body),
           cover: archived ? archiveCover(a.slug, body, `archive/${a.slug}.html`) : "",

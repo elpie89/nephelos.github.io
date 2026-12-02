@@ -3,11 +3,9 @@
 <a class="brand" href="{{url:home}}">{{include:mark}}{{brand}}</a>
 <nav class="nv" aria-label="Main">
 <ul class="nv-l">
-<li><a href="/#engineer">Engineer</a></li>
-<li><a href="{{url:founder}}"{{navcur:founder}}>Founder</a></li>
-<li><a href="{{url:nephelos}}"{{navcur:nephelos}}>Sovereignty</a></li>
-<li><a href="{{url:investor}}"{{navcur:investor}}>Investor</a></li>
-<li><a href="/#writing">Writing</a></li>
+<li><a href="{{url:work}}"{{navcur:work}}>Work</a></li>
+<li><a href="{{url:writing}}"{{navcur:writing}}>Writing</a></li>
+<li><a href="{{url:nephelos}}"{{navcur:nephelos}}>Nephelos</a></li>
 <li><a href="{{url:about}}"{{navcur:about}}>About</a></li>
 <li><a class="btn sm" href="{{url:work-with-me}}"{{navcur:work-with-me}}>Work with me</a></li>
 </ul>
@@ -16,14 +14,15 @@
 <summary><span class="vh">Menu</span>{{include:icon-menu}}</summary>
 <nav class="mn-p" aria-label="Menu">
 <ul class="mn-1">
-<li><a href="/?s=engineer#engineer"><span aria-hidden="true">01</span> Engineer{{include:arrow}}</a></li>
-<li><a href="{{url:founder}}"{{navcur:founder}}><span aria-hidden="true">02</span> Founder{{include:arrow}}</a></li>
-<li><a href="{{url:nephelos}}"{{navcur:nephelos}}><span aria-hidden="true">03</span> Sovereignty{{include:arrow}}</a></li>
-<li><a href="{{url:investor}}"{{navcur:investor}}><span aria-hidden="true">04</span> Investor{{include:arrow}}</a></li>
+<li><a href="{{url:work}}"{{navcur:work}}>Work{{include:arrow}}</a></li>
+<li><a href="{{url:writing}}"{{navcur:writing}}>Writing{{include:arrow}}</a></li>
+<li><a href="{{url:nephelos}}"{{navcur:nephelos}}>Nephelos{{include:arrow}}</a></li>
+<li><a href="{{url:about}}"{{navcur:about}}>About{{include:arrow}}</a></li>
 </ul>
-<ul class="mn-2">
-<li><a href="/?s=writing#writing">Writing</a></li>
-<li><a href="{{url:about}}"{{navcur:about}}>About</a></li>
+<p class="mn-h" id="mn-also">Also</p>
+<ul class="mn-2" aria-labelledby="mn-also">
+<li><a href="{{url:founder}}"{{navcur:founder}}>Founder</a></li>
+<li><a href="{{url:investor}}"{{navcur:investor}}>Investor</a></li>
 </ul>
 <div class="mn-f">
 <a class="btn" href="{{url:work-with-me}}"{{navcur:work-with-me}}>Work with me {{include:arrow}}</a>

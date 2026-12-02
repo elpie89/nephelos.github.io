@@ -23,6 +23,34 @@ test("render substitutes variables, urls, includes and flags", () => {
   assert.match(render("{{include:arrow}}", ctx()), /^<svg class="ar"/);
 });
 
+test("render numbers the images in page order: a picture inside a partial comes before one written after it", () => {
+  const html = render("{{include:case-cards}}<p>{{picture:painted-kingdoms-7}}</p>", ctx());
+  const imgs = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 4, "three case cards and the picture after them");
+  assert.match(imgs[0], /luxottica/, "the first image of the page is the first card's");
+  assert.ok(!imgs[0].includes('loading="lazy"'), "the first image (in the partial) loads eagerly");
+  assert.match(imgs[3], /painted-kingdoms-7/);
+  assert.ok(imgs[3].includes('loading="lazy"'), "the picture written after the partial loads lazily");
+});
+
+test("an archived project's parent must be a case page or work", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plsite-parent-"));
+  try {
+    const file = join(dir, "projects.json");
+    const entry = (parent) => [{ slug: "x", title: "X", date: "2017-05", lang: "en", oldPath: "/portfolio/x/", parent }];
+    for (const ok of ["hololens", "flight-simulator", "luxottica", "work"]) {
+      writeFileSync(file, JSON.stringify(entry(ok)));
+      assert.equal(B.loadCollection("archive", file)[0].parent, ok);
+    }
+    for (const bad of ["about", "founder", "home", "writing", "nope", undefined]) {
+      writeFileSync(file, JSON.stringify(entry(bad)));
+      assert.throws(() => B.loadCollection("archive", file), /parent must be a case page id or work/, String(bad));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("render fails on anything unknown", () => {
   assert.throws(() => render("{{nope}}", ctx()), /unknown placeholder/);
   assert.throws(() => render("{{url:nope}}", ctx()), /unknown page/);
@@ -130,9 +158,10 @@ test("config: defaults, validation and the Book a call fallback", () => {
   assert.throws(() => loadConfig({ ...CONFIG, ogImage: "http://example.org/og.png" }), /https URL/);
 });
 
-test("the pages of the build are the nine of the page table", () => {
-  assert.deepEqual(PAGES.map((p) => p.path), ["/", "/work/luxottica", "/work/flight-simulator", "/work/hololens", "/founder",
-    "/nephelos", "/investor", "/work-with-me", "/about"]);
+test("the pages of the build are the twelve of the page table", () => {
+  assert.deepEqual(PAGES.map((p) => p.path), ["/", "/work", "/work/luxottica", "/work/flight-simulator", "/work/hololens",
+    "/work/design-connected",
+    "/writing", "/founder", "/nephelos", "/investor", "/work-with-me", "/about"]);
 });
 
 const BOOKING = "https://cal.com/luca-pierabella/quick-chat";
@@ -154,7 +183,8 @@ test("default build: Book a call opens the booking page, footer links LinkedIn a
     for (const a of book) assert.equal(a.attrs.href, BOOKING, p.path);
     const footer = findAll(tree, (n) => n.tag === "footer")[0];
     const link = (label) => findAll(footer, (n) => n.tag === "a" && textOf(n).trim() === label).map((a) => a.attrs.href);
-    assert.deepEqual(link("Book a call"), [BOOKING], p.path);
+    // contact block and the site map's Contact column
+    assert.deepEqual(link("Book a call"), [BOOKING, BOOKING], p.path);
     assert.deepEqual(link("LinkedIn"), [LINKEDIN], p.path);
     assert.deepEqual(link("GitHub"), [GITHUB], p.path);
     // a link only: no booking widget script or embed
@@ -240,7 +270,7 @@ test("configured links: booking page, LinkedIn, GitHub (also in sameAs) and og:i
 test("flag italianByOrigin removes the sentence everywhere, and only it", () => {
   const on = buildTemp();
   const off = buildTemp({ flags: { italianByOrigin: false } });
-  for (const url of ["/", "/about"]) {
+  for (const url of ["/about"]) {
     assert.ok(page(on, url).html.includes("Italian by origin."));
     assert.ok(!page(off, url).html.includes("Italian by origin"));
     assert.ok(!readFileSync(mdFile(off, url), "utf-8").includes("Italian by origin"));

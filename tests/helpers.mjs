@@ -13,7 +13,7 @@ export const ARTICLES = JSON.parse(readFileSync(join(FIXTURES, "articles.json"),
 // The project pages of the old portfolio (newest first), archived under /work/archive/
 export const PROJECTS = JSON.parse(readFileSync(join(FIXTURES, "projects.json"), "utf-8"));
 export const REDIRECTS = [...ARTICLES, ...PROJECTS].map((a) => ({ from: a.oldPath, to: a.url }))
-  .concat({ from: "/writing/", to: "/#writing" }, { from: "/portfolio/", to: "/work/hololens" });
+  .concat({ from: "/writing/", to: "/writing" }, { from: "/portfolio/", to: "/work/hololens" });
 /** The built file of an old URL ending in a slash: GitHub Pages serves /x/ from x/index.html. */
 export const redirectFile = (out, from) => join(out, from.slice(1), "index.html");
 export const CONFIG = JSON.parse(readFileSync(fileURLToPath(new URL("../config.json", import.meta.url)), "utf-8"));

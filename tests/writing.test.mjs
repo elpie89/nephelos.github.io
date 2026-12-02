@@ -47,7 +47,7 @@ for (const a of ARTICLES) {
     assert.ok(!existsSync(join(out, a.url.slice(1))), "a directory would answer with a 301");
   });
 
-  test(`${a.url}: title, H1, date, language and the back link to Writing`, () => {
+  test(`${a.url}: title, H1, date, language and the way back to Writing`, () => {
     const { html, tree } = page(out, a.url);
     assert.match(html, /^<!doctype html>\n<html lang="en">/);
     assert.equal(textOf(findAll(tree, (n) => n.tag === "title")[0]), `${a.title} | Luca Pierabella`);
@@ -62,8 +62,8 @@ for (const a of ARTICLES) {
     assert.ok(time.length >= 1);
     assert.equal(time[0].attrs.datetime, a.date);
     assert.equal(norm(textOf(time[0])), longDate(a.date));
-    const back = findAll(tree, (n) => n.tag === "a" && n.attrs.href === "/#writing");
-    assert.ok(back.some((b) => /Writing/.test(textOf(b))), "back link to the Writing section of the home");
+    const back = findAll(tree, (n) => n.tag === "a" && n.attrs.href === "/writing");
+    assert.ok(back.some((b) => norm(textOf(b)) === "Writing"), "the breadcrumb leads back to Writing");
   });
 
   test(`${a.url}: canonical, description from the first paragraph, Open Graph`, () => {
@@ -155,8 +155,8 @@ test("imageSize reads the pixel size of PNG, JPEG, GIF and the three kinds of We
   assert.throws(() => imageSize(Buffer.from("not an image at all")), /not a PNG/);
 });
 
-test("the old /writing/ index redirects to the Writing section of the home", () => {
-  checkRedirect(out, "/writing/", "/#writing");
+test("the old /writing/ index redirects to the /writing page", () => {
+  checkRedirect(out, "/writing/", "/writing");
 });
 
 test("every redirect page is one of the old URLs, and none is in the sitemap", () => {
@@ -171,18 +171,18 @@ test("sitemap.xml lists every article page", () => {
   for (const a of ARTICLES) assert.ok(xml.includes(`<loc>${SITE}${a.url}</loc>`), a.url);
 });
 
-test("home: Writing lists the Hectiq Devlog first, then the eleven older articles, newest first, with dates", () => {
-  const { tree } = page(out, "/");
-  const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "writing")[0];
+test("/writing lists the Hectiq Devlog first, then the eleven older articles, newest first, with dates", () => {
+  const { tree } = page(out, "/writing");
+  const sec = findAll(tree, (n) => n.tag === "main")[0];
   const links = findAll(sec, (n) => n.tag === "a").map((n) => n.attrs.href);
   const devlog = links.indexOf("https://hectiqgames.substack.com/");
   assert.ok(devlog >= 0, "the devlog link");
   const articleLinks = links.filter((h) => h.startsWith("/writing/"));
   assert.deepEqual(articleLinks, ARTICLES.map((a) => a.url));
   assert.ok(links.lastIndexOf("https://hectiqgames.substack.com/") < links.indexOf(ARTICLES[0].url), "Substack first");
-  const heading = findAll(sec, (n) => /^h[3-6]$/.test(n.tag) && norm(textOf(n)) === "Older writing");
+  const heading = findAll(sec, (n) => /^h[2-6]$/.test(n.tag) && norm(textOf(n)).startsWith("Older writing"));
   assert.equal(heading.length, 1, "an 'Older writing' heading");
-  // the first articles, then the older ones in a second list (folded on the phone)
+  // one list per year
   const lists = findAll(sec, (n) => (n.tag === "ol" || n.tag === "ul") && findAll(n, (x) => x.tag === "a"
     && (x.attrs.href || "").startsWith("/writing/")).length);
   const items = lists.flatMap((list) => findAll(list, (n) => n.tag === "li"));
@@ -193,8 +193,8 @@ test("home: Writing lists the Hectiq Devlog first, then the eleven older article
     assert.equal(time.attrs.datetime, a.date);
     assert.ok(norm(textOf(li)).includes(a.title), a.title);
   });
-  const md = readFileSync(mdFile(out, "/"), "utf-8");
-  for (const a of ARTICLES) assert.ok(md.includes(`](${SITE}${a.url})`), `home markdown links ${a.url}`);
+  const md = readFileSync(mdFile(out, "/writing"), "utf-8");
+  for (const a of ARTICLES) assert.ok(md.includes(`](${SITE}${a.url})`), `/writing markdown links ${a.url}`);
 });
 
 test("article images: every file of assets/writing is used, and carries no metadata (EXIF, XMP, ICC, comments)", () => {

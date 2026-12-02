@@ -24,8 +24,8 @@ const KNOWN_LONG_DESCRIPTIONS = {
 const OG_VARIANT = { "/nephelos": "og-nephelos.png", "/work/luxottica": "og-luxottica.png" };
 const OG_ALT = "Luca Pierabella, engineer, founder and private investor. I build tools people use every day.";
 
-test("the page table has the nine pages", () => {
-  assert.equal(PAGES.length, 9);
+test("the page table has the twelve pages", () => {
+  assert.equal(PAGES.length, 12);
 });
 
 test("GitHub Pages layout: every non-root page is <path>.html, no page directory with an index.html", () => {
@@ -39,10 +39,15 @@ test("GitHub Pages layout: every non-root page is <path>.html, no page directory
     "no <path>/index.* but the redirects");
   assert.ok(files.includes("about.html") && files.includes("work/luxottica.html") && files.includes("index.html"));
   assert.ok(files.includes("about.md") && files.includes("work/luxottica.md") && files.includes("index.md"));
-  // no directory named like a page: GitHub Pages would answer /about with a 301 to /about/
-  for (const p of PAGES.filter((x) => x.url !== "/")) {
+  // no directory named like a page: GitHub Pages would answer /about with a 301 to /about/. /work and /writing are
+  // the exception: their folders hold the case, archive and article pages (and the redirect of the old /writing/), and
+  // Pages serves /work from work.html when both exist.
+  const FOLDERS = ["/work", "/writing"];
+  for (const p of PAGES.filter((x) => x.url !== "/" && !FOLDERS.includes(x.url))) {
     assert.ok(!existsSync(join(out, p.url.slice(1))), `${p.url} is a directory`);
   }
+  for (const f of FOLDERS) assert.ok(files.includes(`${f.slice(1)}.html`), `${f} is served from ${f.slice(1)}.html`);
+  assert.ok(!files.includes("work/index.html"), "no index in the work folder");
 });
 
 for (const p of PAGES) {
@@ -158,10 +163,10 @@ for (const p of PAGES) {
   });
 }
 
-test("the home page has every section, each linking to its page", () => {
+test("the home page has its sections, and links every page", () => {
   const { tree } = page(out, "/");
   const ids = findAll(tree, (n) => n.tag === "section" && n.attrs.id).map((n) => n.attrs.id);
-  for (const id of ["engineer", "founder", "sovereignty", "investor", "writing", "about", "work", "contact"]) {
+  for (const id of ["engineer", "writing", "work", "contact"]) {
     assert.ok(ids.includes(id), `section #${id} missing`);
   }
   const hrefs = new Set(findAll(tree, (n) => n.tag === "a").map((n) => n.attrs.href));

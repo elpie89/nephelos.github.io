@@ -16,11 +16,13 @@ after(cleanup);
 
 // Pages: the <figure> elements and the images of /assets/img/ expected on each.
 const PAGES = {
-  // four thumbnails, then FIG 1-7: Luxottica, Flight Simulator, HoloLens, the Hectiq headers and shots, Nephelos, portrait
-  "/": { figures: 7, images: 15 },
+  // four thumbnails and the images of the three case cards, no figure
+  "/": { figures: 0, images: 7 },
+  "/work": { figures: 0, images: 14 },
   "/work/luxottica": { figures: 2, images: 3 },
   "/work/flight-simulator": { figures: 3, images: 5 },
   "/work/hololens": { figures: 2, images: 11 },
+  "/work/design-connected": { figures: 2, images: 2 },
   "/founder": { figures: 3, images: 9 },
   "/nephelos": { figures: 1, images: 1 },
 };
@@ -124,6 +126,38 @@ for (const p of PROJECTS) {
   });
 }
 
+// Every built page: a picture of figures.json with a credit is credited next to it, by a credit line ("Image: ...",
+// "Images: ...", "Flight Simulator image: ...") naming the credit's author: in the caption of its figure or, for a card
+// or a thumbnail without a figure, in the section that holds it, not only somewhere else on the page.
+const BY_SRC = new Map(Object.values(FIGURES).filter((f) => f.credit).map((f) => [f.src, f.credit]));
+const figSrc = (src) => src.replace(/-(\d+|full)\.(jpg|webp|avif)$/, "");
+const author = (credit) => credit.replace(/^Image:\s*/, "").split(" / ")[0];
+// A credit line is an element whose own text opens with the credit ("Image: ...", "Flight Simulator image: ..."), so
+// a wrapper holding a title and a credit line never counts.
+const isCreditLine = (n) => ["div", "p", "span", "small", "figcaption"].includes(n.tag)
+  && /^[^:]{0,40}\bimages?:/i.test(norm(textOf(n)));
+const creditLines = (box) => [...walkUp(box)].map(([n]) => n)
+  .filter(isCreditLine)
+  .map((n) => norm(textOf(n)).match(/^[^:]{0,40}\bimages?:(.*)$/i)[1]).join(" | ");
+
+test("every built page: each credited picture of figures.json has its credit in its caption or its section", () => {
+  const pages = [...walk(out)].filter((f) => f.endsWith(".html"));
+  assert.ok(pages.length > 10, "the built pages");
+  let checked = 0;
+  for (const file of pages) {
+    const tree = parseHtml(readFileSync(file, "utf-8"));
+    for (const [n, up] of walkUp(tree)) {
+      if (n.tag !== "img" || !n.attrs.src) continue;
+      const credit = BY_SRC.get(figSrc(n.attrs.src));
+      if (!credit) continue;
+      checked++;
+      const box = [...up].reverse().find((a) => ["figure", "section", "article", "aside", "main"].includes(a.tag)) || tree;
+      assert.ok(creditLines(box).includes(author(credit)), `${file.slice(out.length)}: ${n.attrs.src} is credited (${credit})`);
+    }
+  }
+  assert.ok(checked > 20, `credited pictures checked: ${checked}`);
+});
+
 test("archiveCover: a page with a cover whose body does not open with it is a build error, not a FIG 0 figure", () => {
   assert.throws(() => archiveCover("holotour", "<p>No image first.</p>"), /holotour.*cover/);
   assert.match(archiveCover("holotour", "<figure><img src=\"/a.jpg\" alt=\"a\"></figure>"), /^<p class="art-cr">Image: HoloForge/);
@@ -176,7 +210,7 @@ const chainOf = (tree, pred) => {
   return null;
 };
 
-for (const url of ["/work/flight-simulator", "/work/luxottica", "/work/hololens", "/founder", "/nephelos"]) {
+for (const url of ["/work/flight-simulator", "/work/luxottica", "/work/hololens", "/work/design-connected", "/founder", "/nephelos"]) {
   test(`${url}: the figure under the title keeps its space from the heading (40 px, 24 px on a phone)`, () => {
     const { tree } = page(out, url);
     const chain = chainOf(tree, (n) => n.tag === "figure" && cls(n).includes("cs-fig"));
@@ -258,11 +292,11 @@ test("README: an Images section explains where the files go and how a page place
   }
 });
 
-test("the portrait: Luca's own photo, a figure with no caption and no credit on / and /about", () => {
+test("the portrait: Luca's own photo, a figure with no caption and no credit on /about", () => {
   assert.equal(FIGURES["luca-portrait"].own, true);
   assert.equal(FIGURES["luca-portrait"].credit, undefined);
   assert.equal(FIGURES["luca-portrait"].caption, undefined);
-  for (const url of ["/", "/about"]) {
+  for (const url of ["/about"]) {
     const { tree } = page(out, url);
     const portrait = images(main(tree)).filter((i) => i.img.attrs.src.includes("/luca-portrait-"));
     assert.equal(portrait.length, 1, url);

@@ -77,7 +77,7 @@
     "date": "2016-01",
     "lang": "en",
     "oldPath": "/portfolio/2016-01-03-FilterHierarchy/",
-    "parent": "about"
+    "parent": "work"
   },
   {
     "slug": "copy-components-tool",
@@ -85,7 +85,7 @@
     "date": "2016-01",
     "lang": "en",
     "oldPath": "/portfolio/2016-01-02-CopyComponents/",
-    "parent": "about"
+    "parent": "work"
   },
   {
     "slug": "object-duplicator",
@@ -93,7 +93,7 @@
     "date": "2016-01",
     "lang": "en",
     "oldPath": "/portfolio/2016-01-01-ObjDuplicator/",
-    "parent": "about"
+    "parent": "work"
   },
   {
     "slug": "vegetation-shader",
@@ -101,7 +101,7 @@
     "date": "2015-02",
     "lang": "en",
     "oldPath": "/portfolio/2015-02-02-Vegetation/",
-    "parent": "about"
+    "parent": "work"
   },
   {
     "slug": "waterfall-shader",
@@ -109,6 +109,6 @@
     "date": "2015-02",
     "lang": "en",
     "oldPath": "/portfolio/2015-02-01-Waterfall/",
-    "parent": "about"
+    "parent": "work"
   }
 ]

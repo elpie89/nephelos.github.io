@@ -12,6 +12,15 @@
     ]
   },
   {
+    "id": "work",
+    "path": "/work",
+    "file": "work.html",
+    "h1": "Tools people use every day, for years",
+    "title": "Work: cases and earlier projects | Luca Pierabella",
+    "description": "Selected cases (Luxottica, Microsoft Flight Simulator, HoloLens for industry, Design Connected) and the original pages of my earlier projects, 2016-2019.",
+    "jsonld": []
+  },
+  {
     "id": "luxottica",
     "path": "/work/luxottica",
     "file": "luxottica.html",
@@ -19,6 +28,9 @@
     "h1": "Tools and 3D pipelines for 100+ artists at Luxottica",
     "title": "Luxottica: tools and 3D pipelines | Luca Pierabella",
     "description": "Since 2022 I've written most of the 3ds Max plugins Luxottica's digital team uses every day, and now bring photogrammetry, Gaussian splatting and AI into production.",
+    "nav": "work",
+    "crumb": "Luxottica",
+    "card": "Luxottica: tools and 3D pipelines for 100+ artists",
     "jsonld": []
   },
   {
@@ -28,6 +40,9 @@
     "h1": "The glTF pipeline for Microsoft Flight Simulator",
     "title": "Microsoft Flight Simulator glTF pipeline | Luca Pierabella",
     "description": "At Asobo Studio I built the 3ds Max tools and the glTF pipeline for Microsoft Flight Simulator.",
+    "nav": "work",
+    "crumb": "Flight Simulator",
+    "card": "Microsoft Flight Simulator: the glTF pipeline",
     "jsonld": []
   },
   {
@@ -37,6 +52,30 @@
     "h1": "HoloLens apps for industry",
     "title": "HoloLens apps for industry | Luca Pierabella",
     "description": "Mixed-reality apps on HoloLens for industrial, medical and tourism clients, built at Asobo Studio.",
+    "nav": "work",
+    "crumb": "HoloLens for industry",
+    "card": "HoloLens for industry",
+    "jsonld": []
+  },
+  {
+    "id": "design-connected",
+    "path": "/work/design-connected",
+    "file": "design-connected.html",
+    "h1": "Connecter, the 3ds Max plugin of Design Connected",
+    "title": "Design Connected: Connecter for 3ds Max | Luca Pierabella",
+    "description": "From 2021 to 2023 I moved Design Connected's 3ds Max tools from MaxScript to Python and rebuilt Connecter, their plugin for 3ds Max and Maya.",
+    "nav": "work",
+    "crumb": "Design Connected",
+    "card": "Design Connected: Connecter for 3ds Max",
+    "jsonld": []
+  },
+  {
+    "id": "writing",
+    "path": "/writing",
+    "file": "writing.html",
+    "h1": "I write about what I build and how",
+    "title": "Writing | Luca Pierabella",
+    "description": "The Hectiq Devlog, on how a small studio ships games, and my older articles on 3ds Max tools, shaders and pipelines, from 2013 to 2019.",
     "jsonld": []
   },
   {
@@ -46,6 +85,8 @@
     "h1": "A studio for the long run, and my holding",
     "title": "Hectiq and Spiga | Luca Pierabella, founder",
     "description": "CEO and co-founder of Hectiq, the Bordeaux game studio I'm building for the long term. Los Pingheros on PC and Switch, Painted Kingdoms next.",
+    "nav": "about",
+    "crumb": "Founder",
     "jsonld": []
   },
   {
@@ -66,6 +107,8 @@
     "h1": "I buy companies, not tickers",
     "title": "Private investor | Luca Pierabella",
     "description": "A value investor with my own money for more than ten years, and a business angel through Spiga since 2025, in the sectors I believe in.",
+    "nav": "about",
+    "crumb": "Investor",
     "jsonld": []
   },
   {

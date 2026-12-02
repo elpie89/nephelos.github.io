@@ -55,7 +55,7 @@ for (const p of PROJECTS) {
     assert.ok(!existsSync(join(out, p.url.slice(1))), "a directory would answer with a 301");
   });
 
-  test(`${p.url}: title, H1, month and year, and the back link to its case page`, () => {
+  test(`${p.url}: title, H1, month and year, and the way back to Work`, () => {
     const { html, tree } = page(out, p.url);
     assert.match(html, /^<!doctype html>\n<html lang="en">/);
     assert.equal(textOf(findAll(tree, (n) => n.tag === "title")[0]), `${p.title} | Luca Pierabella`);
@@ -71,8 +71,9 @@ for (const p of PROJECTS) {
     assert.equal(time[0].attrs.datetime, p.date);
     assert.equal(norm(textOf(time[0])), monthYear(p.date));
     assert.equal(norm(textOf(meta)), `${monthYear(p.date)} · Original project page`);
-    const back = findAll(tree, (n) => n.tag === "a" && n.attrs.href === p.parent);
-    assert.ok(back.some((b) => classes(b).includes("bk")), `back link to ${p.parent}`);
+    const crumb = findAll(tree, (n) => n.tag === "nav" && n.attrs["aria-label"] === "Breadcrumb")[0];
+    const up = "/work";
+    assert.ok(findAll(crumb, (n) => n.tag === "a" && n.attrs.href === up).length === 1, `the breadcrumb leads to ${up}`);
   });
 
   test(`${p.url}: canonical, description, Open Graph`, () => {
@@ -210,8 +211,8 @@ test("/work/flight-simulator links its original project notes", () => {
   assert.equal(norm(textOf(a[0])), "Original project notes (2019)");
 });
 
-test("/about lists the five earlier Unity pages under 'Earlier Unity work', newest first", () => {
-  const { tree } = page(out, "/about");
+test("/work lists the five earlier Unity pages under 'Earlier Unity work', newest first", () => {
+  const { tree } = page(out, "/work");
   const main = findAll(tree, (n) => n.tag === "main")[0];
   const h = findAll(main, (n) => /^h[2-6]$/.test(n.tag) && norm(textOf(n)) === "Earlier Unity work");
   assert.equal(h.length, 1);
@@ -219,11 +220,11 @@ test("/about lists the five earlier Unity pages under 'Earlier Unity work', newe
   assert.equal(list.length, 1, "a list labelled by the heading");
   assert.equal(list[0].attrs.role, "list");
   const links = findAll(list[0], (n) => n.tag === "a");
-  const mine = PROJECTS.filter((p) => p.parent === "/about");
+  const mine = PROJECTS.filter((p) => p.parent === "/work");
   assert.equal(mine.length, 5);
   assert.deepEqual(links.map((a) => a.attrs.href), mine.map((p) => p.url));
   assert.deepEqual(links.map((a) => norm(textOf(a))), mine.map((p) => p.title));
-  const md = readFileSync(mdFile(out, "/about"), "utf-8");
+  const md = readFileSync(mdFile(out, "/work"), "utf-8");
   for (const p of mine) assert.ok(md.includes(`](${SITE}${p.url})`), `markdown links ${p.url}`);
 });
 
