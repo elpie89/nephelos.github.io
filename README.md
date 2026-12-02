@@ -63,9 +63,9 @@ means updating that file too.
 ## Archive
 
 The project pages of the old portfolio live in `src/archive/`: `projects.json` lists them (slug, title, month,
-language, old URL, and `parent`, the id of the page they belong to: a case page, or `about` for the earlier Unity
+language, old URL, and `parent`, the id of the page they belong to: a case page, or `work` for the earlier Unity
 work) and each one has its HTML body in `<slug>.html`. Images go in `src/assets/archive/<slug>/`. Every page is built
-at `/work/archive/<slug>`, links back to its parent page, and its old URL gets a small redirect page to it. The old
+at `/work/archive/<slug>`, links back to `/work`, and its old URL gets a small redirect page to it. The old
 videos are plain links to YouTube or Vimeo.
 
 The bodies are kept as published: `tests/fixtures/archive-bodies.json` holds their hashes.

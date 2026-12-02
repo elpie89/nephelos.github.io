@@ -145,7 +145,8 @@ test("the stylesheet has no rule left for the old mark", () => {
 });
 
 // Layouts of the old home and case pages that no page uses any more.
-const RETIRED = ["lux", "cl", "sm-c", "two", "pdr", "pdr-3", "pdr-d", "also", "card-fig", "gms", "hq-s", "ow-m", "ab"];
+const RETIRED = ["lux", "cl", "sm-c", "two", "pdr", "pdr-3", "pdr-d", "also", "card-fig", "gms", "hq-s", "ow-m", "ab",
+  "ep", "ep-k", "al", "als", "al-t", "ocs", "oc", "oc-i", "oc-t"];
 test("the stylesheet has no rule left for the retired layouts, and no page uses them", () => {
   const html = PAGES.map((p) => page(out, p.url).html).join("\n");
   for (const c of RETIRED) {

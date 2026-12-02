@@ -124,6 +124,10 @@ test("/work: Also is three cards built like the case cards; Hectiq links to /fou
   const sec = findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === "also")[0];
   assert.deepEqual(links(sec).map((l) => l.href), ["/founder"]);
   assert.equal(byClass(sec, "al").length + byClass(sec, "als").length, 0, "no more small boxes");
+  const md = readFileSync(mdFile(out, "/work"), "utf-8");
+  assert.ok(md.includes("\n**MSC cruise ships.** Real-time content"), "a card without a page: one paragraph");
+  assert.ok(md.includes("\n**Design Connected.** Design Connected sells"), "a card without a page: one paragraph");
+  assert.ok(!/^#+ (MSC|Design Connected)/m.test(md), "not a heading");
 });
 
 test("/work: Earlier projects is nine cards like the case cards, one per original project page, no table", () => {

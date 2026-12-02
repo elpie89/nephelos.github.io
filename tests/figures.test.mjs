@@ -18,7 +18,7 @@ after(cleanup);
 const PAGES = {
   // four thumbnails and the images of the three case cards, no figure
   "/": { figures: 0, images: 7 },
-  "/work": { figures: 0, images: 3 },
+  "/work": { figures: 0, images: 13 },
   "/work/luxottica": { figures: 2, images: 3 },
   "/work/flight-simulator": { figures: 3, images: 5 },
   "/work/hololens": { figures: 2, images: 11 },

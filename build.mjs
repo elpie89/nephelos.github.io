@@ -224,6 +224,12 @@ export function pageUrl(id) {
 /** Substitutes the placeholders of `tpl` (see the header). Throws on anything unknown or left over. */
 export function render(tpl, ctx) {
   let out = tpl;
+  // partials first, so that the images are numbered in page order (the first one is not lazy)
+  for (let pass = 0; pass < 10; pass++) {
+    const before = out;
+    out = out.replace(/\{\{include:([^{}]+)\}\}/g, (_, name) => partial(name.trim()));
+    if (out === before) break;
+  }
   for (let pass = 0; pass < 10; pass++) {
     const before = out;
     out = out.replace(/\{\{#if (\w+)\}\}([\s\S]*?)\{\{\/if\}\}/g, (_, flag, inner) => {
@@ -585,9 +591,10 @@ function inlineMd(node, cfg) {
     const t = unbold(node.children.map((c) => inlineMd(c, cfg)).join("")).replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
     return t ? `**${t}.** ` : "";
   }
-  if (node.tag === "a" && "data-md-card" in node.attrs) {
-    // a card that is one big link: "**Label.** text [call to action](url)", without its thumbnail (span.fth)
-    const href = absUrl(node.attrs.href || "", cfg);
+  if ("data-md-card" in node.attrs) {
+    // a card that is one big link: "**Label.** text [call to action](url)", without its thumbnail (span.fth); a card
+    // that is not a link: "**Label.** text"
+    const href = node.tag === "a" ? absUrl(node.attrs.href || "", cfg) : "";
     const go = node.children.find((c) => typeof c !== "string" && c.tag === "em");
     const thumb = (c) => typeof c !== "string" && (c.attrs.class || "").split(/\s+/).includes("fth");
     const body = node.children.filter((c) => c !== go && !thumb(c)).map((c) => inlineMd(c, cfg)).join("").replace(/\s+/g, " ").trim();
@@ -641,6 +648,10 @@ function blocksMd(node, cfg, out) {
       continue;
     }
     flush();
+    if ("data-md-card" in c.attrs) {
+      out.push(inlineMd(c, cfg).replace(/\s+/g, " ").trim());
+      continue;
+    }
     const h = /^h([1-6])$/.exec(c.tag);
     if (h) out.push(`${"#".repeat(+h[1])} ${unbold(inlineMd(c, cfg)).replace(/\s+/g, " ").trim()}`);
     else if ((c.tag === "ul" || c.tag === "ol") && findAll(c, (n) => /^h[1-6]$/.test(n.tag)).length) {
@@ -753,38 +764,6 @@ function brandHtml(page) {
   return page.brand === "nephelos"
     ? '<span><b class="nw">NEPHELOS</b><small>by Luca Pierabella</small></span>'
     : "<span><b>Luca Pierabella</b></span>";
-}
-
-// The home page shows this many of the newest articles, as cards with a thumbnail; the Writing page lists them all.
-export const OLDER_WRITING_SHOWN = 3;
-
-/**
- * The thumbnail of an article card: its first image (cropped to 16:10 by the stylesheet), with the WebP source and
- * the srcset of the body; an article without images gets a typographic tile with its year. Decorative: no alt text.
- */
-export function articleThumb(body, a) {
-  const img = /<img\b[^>]*>/.exec(body);
-  if (!img) return `<span class="oc-i oc-t" aria-hidden="true"><b>${a.date.slice(0, 4)}</b><span lang="${a.lang}">${escHtml(a.title)}</span></span>`;
-  const attr = (tag, name) => (new RegExp(`\\s${name}="([^"]*)"`).exec(tag) || [])[1];
-  const sizes = "(max-width: 760px) 100vw, 380px";
-  const srcset = (s) => (s && /\s\d+w(,|$)/.test(s) ? ` srcset="${s}" sizes="${sizes}"` : s ? ` srcset="${s}"` : "");
-  const tag = img[0];
-  const pic = /<picture>((?:(?!<\/picture>)[\s\S])*?)<\/picture>/.exec(body);
-  const webp = pic && pic[1].includes(tag) ? /<source type="image\/webp"[^>]*>/.exec(pic[1]) : null;
-  const imgHtml = `<img src="${attr(tag, "src")}"${srcset(attr(tag, "srcset"))} width="${attr(tag, "width")}" `
-    + `height="${attr(tag, "height")}" alt="" loading="lazy" decoding="async">`;
-  const inner = webp ? `<picture><source type="image/webp"${srcset(attr(webp[0], "srcset"))}>${imgHtml}</picture>` : imgHtml;
-  return `<span class="oc-i" aria-hidden="true">${inner}</span>`;
-}
-
-/** The newest articles as cards, for the Writing section of the home page. */
-function latestWritingHtml() {
-  const cards = ARTICLES.slice(0, OLDER_WRITING_SHOWN).map((a) => {
-    const body = readFileSync(join(SRC, "writing", `${a.slug}.html`), "utf-8");
-    return `<li><a class="oc" href="${a.path}">${articleThumb(body, a)}<small><time datetime="${a.date}">${longDate(a.date)}</time>`
-      + `${a.lang === "it" ? " · In Italian" : ""}</small> <b lang="${a.lang}">${escHtml(a.title)}</b></a></li>`;
-  });
-  return `<ol class="ocs">\n${cards.join("\n")}\n</ol>`;
 }
 
 /** The list of the Writing page: every article, newest first, under its year, with its date and language. */
@@ -982,7 +961,6 @@ function writeSite(out, cfg) {
     linkedin: Boolean(cfg.linkedinUrl),
     github: Boolean(cfg.githubUrl),
   };
-  const latestWriting = latestWritingHtml();
   const writingIndex = writingIndexHtml();
   /** Renders one page (a page of pages.json or an article) into the layout; writes it and its markdown copy. */
   const writePage = (page, where, content, extra = { vars: {}, flags: {}, ogType: "website" }) => {
@@ -994,7 +972,6 @@ function writeSite(out, cfg) {
       caseNav: "",
       ...extra.vars,
       ogType: extra.ogType,
-      latestWriting,
       writingIndex,
       h1: escHtml(page.h1),
       title: escHtml(page.title),
@@ -1048,20 +1025,21 @@ function writeSite(out, cfg) {
       const description = archived
         ? articleDescription(body, a.title, { minChars: 60, fallback: `${a.title}: project notes from ${longDate(a.date)}, at Asobo Studio.` })
         : articleDescription(body, a.title);
-      // an archived page belongs to Work (Earlier projects) when its parent is a case page, else to its parent
+      // an archived page belongs to Work: under Earlier projects when its parent is a case page, else under Earlier
+      // Unity work (parent "work")
       const earlier = archived && CASES.some((c) => c.id === a.parent);
-      const nav = archived ? (earlier ? "work" : PAGE_BY_ID[a.parent].nav || a.parent) : "writing";
+      const nav = archived ? "work" : "writing";
       const page = { id: `${name}-${a.slug}`, path: a.path, h1: a.title, title, description, nav };
       const trail = !archived ? [[NAV_SECTIONS.writing, pageUrl("writing")]]
-        : earlier ? [[NAV_SECTIONS.work, pageUrl("work")], ["Earlier projects", `${pageUrl("work")}#earlier`]]
-          : [[NAV_SECTIONS[a.parent] || PAGE_BY_ID[a.parent].h1, pageUrl(a.parent)]];
+        : [[NAV_SECTIONS.work, pageUrl("work")],
+          earlier ? ["Earlier projects", `${pageUrl("work")}#earlier`] : ["Earlier Unity work", `${pageUrl("work")}#unity`]];
       const breadcrumb = breadcrumbHtml([...trail, [a.title, null]], a.lang);
       const allWork = `<nav class="pn pn-1" aria-label="Earlier projects">\n<a class="pn-a" href="${pageUrl("work")}">All work</a>\n</nav>`;
       writePage(page, `${name}/${a.slug}.html`, articleTpl, {
         ogType: "article",
         vars: {
           breadcrumb, lang: a.lang, date: a.date, dateText: longDate(a.date), ogLocale: a.lang === "it" ? "it_IT" : "en_US",
-          moreWriting: archived ? (earlier ? allWork : "") : moreWritingHtml(i),
+          moreWriting: archived ? allWork : moreWritingHtml(i),
           readTime: archived ? "" : ` · ${readTime(body)}`,
           toc: articleToc(body),
           cover: archived ? archiveCover(a.slug, body, `archive/${a.slug}.html`) : "",
