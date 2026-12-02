@@ -6,10 +6,11 @@ Luca writes in English. Contact: hello@nephelos.com.
 
 ## Work
 
-- [All work](https://pierabellaluca.com/work.md): the three selected cases, other projects, and the original pages of the earlier projects, 2016-2019.
+- [All work](https://pierabellaluca.com/work.md): the four selected cases, other projects, and the original pages of the earlier projects, 2016-2019.
 - [Luxottica: tools and 3D pipelines](https://pierabellaluca.com/work/luxottica.md): 3ds Max plugins for 100+ artists since 2022; photogrammetry, Gaussian splatting and AI pipelines.
 - [Microsoft Flight Simulator](https://pierabellaluca.com/work/flight-simulator.md): 3ds Max tools and the glTF pipeline, at Asobo Studio.
 - [HoloLens for industry](https://pierabellaluca.com/work/hololens.md): mixed-reality apps for industrial, medical and tourism clients, at Asobo Studio.
+- [Design Connected: Connecter for 3ds Max](https://pierabellaluca.com/work/design-connected.md): 3ds Max tools moved from MaxScript to Python, and Connecter, the plugin for 3ds Max and Maya, rebuilt in Python and Qt, 2021-2023.
 - [Work with me](https://pierabellaluca.com/work-with-me.md): six areas of consulting, how an engagement works, how to book a call.
 
 ## Founder and investor

@@ -146,6 +146,28 @@
     "caption": "The scan came with 21 textures of 16K by 16K. My capture, 2018.",
     "own": true
   },
+  "connecter-add-asset": {
+    "src": "/assets/img/design-connected/connecter-add-asset",
+    "full": "/assets/img/design-connected/connecter-add-asset-full.jpg",
+    "alt": "Connecter in 3ds Max: the Add Asset dialog with name, tags, save location, previews and external files, over an interior scene",
+    "caption": "Connecter in 3ds Max: adding a model to the library, with its previews and external files. My capture, 2022.",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 1120px"
+  },
+  "connecter-add-asset-card": {
+    "src": "/assets/img/design-connected/connecter-add-asset",
+    "full": "/assets/img/design-connected/connecter-add-asset-full.jpg",
+    "alt": "Connecter in 3ds Max: the Add Asset dialog with name, tags, save location, previews and external files, over an interior scene",
+    "own": true,
+    "sizes": "(max-width: 760px) 100vw, 560px"
+  },
+  "connecter-advanced": {
+    "src": "/assets/img/design-connected/connecter-advanced",
+    "full": "/assets/img/design-connected/connecter-advanced-full.jpg",
+    "alt": "Connecter's asset options: what to reset, how previews are generated, custom scripts and file numbering",
+    "caption": "The options of an asset: what to reset, how previews are made, scripts to run before saving. My capture, 2022.",
+    "own": true
+  },
   "mont-saint-michel-cover": {
     "src": "/assets/img/hololens/mont-saint-michel-final-cover",
     "full": "/assets/img/hololens/mont-saint-michel-final-full.jpg",

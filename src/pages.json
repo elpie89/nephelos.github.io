@@ -17,7 +17,7 @@
     "file": "work.html",
     "h1": "Tools people use every day, for years",
     "title": "Work: cases and earlier projects | Luca Pierabella",
-    "description": "Selected cases (Luxottica, Microsoft Flight Simulator, HoloLens for industry), other projects, and the original pages of my earlier projects, 2016-2019.",
+    "description": "Selected cases (Luxottica, Microsoft Flight Simulator, HoloLens for industry, Design Connected) and the original pages of my earlier projects, 2016-2019.",
     "jsonld": []
   },
   {
@@ -55,6 +55,18 @@
     "nav": "work",
     "crumb": "HoloLens for industry",
     "card": "HoloLens for industry",
+    "jsonld": []
+  },
+  {
+    "id": "design-connected",
+    "path": "/work/design-connected",
+    "file": "design-connected.html",
+    "h1": "Connecter, the 3ds Max plugin of Design Connected",
+    "title": "Design Connected: Connecter for 3ds Max | Luca Pierabella",
+    "description": "From 2021 to 2023 I moved Design Connected's 3ds Max tools from MaxScript to Python and rebuilt Connecter, their plugin for 3ds Max and Maya.",
+    "nav": "work",
+    "crumb": "Design Connected",
+    "card": "Design Connected: Connecter for 3ds Max",
     "jsonld": []
   },
   {

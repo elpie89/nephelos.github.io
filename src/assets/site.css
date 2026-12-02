@@ -165,11 +165,9 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
 .ccs.big .cc>h3{font-size:26px;margin:0 32px 12px}
 .ccs.big .cc-r{margin:0 32px 18px;font-size:15.5px}
 .ccs.big .cc>em{align-self:end;margin:0 32px 32px}
-.cc>.fth.fth-n{display:flex;align-items:center;justify-content:center;padding:0 24px;background:#000}
-.fth-n b{font-size:clamp(28px,3.2vw,44px);line-height:1.05;font-weight:600;letter-spacing:-.03em;color:#D0D3D7;text-align:center}
+/* a second heading inside a section of /work: Earlier projects under the cases */
+h2.eb.sub-h{margin-top:96px}
 .sec.sec-m{padding:64px 0}
-div.cc:hover{border-color:var(--ln)}
-div.cc:hover>h3{color:inherit}
 .uw{display:flex;flex-wrap:wrap;gap:6px 28px}
 .jump ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
 .jump a{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ln2);border-radius:999px;padding:7px 14px;font-size:13.5px;color:var(--mu);text-decoration:none;transition:color .15s,border-color .15s}
@@ -489,6 +487,7 @@ div.cc:hover>h3{color:inherit}
  .ccs.big .cc>h3,.cc>h3{font-size:19px;margin:0 18px 8px}
  .ccs.big .cc-r,.cc-r{margin:0 18px 14px;font-size:15px}
  .ccs.big .cc>em,.cc>em{margin:auto 18px 18px;min-height:24px;font-size:15px}
+ h2.eb.sub-h{margin-top:56px}
  .jump ul{margin-top:24px}
  .jump a{min-height:44px;font-size:14px}
  .wwm{flex-direction:column;align-items:flex-start}
