@@ -65,6 +65,13 @@
     "credit": "Image: Hectiq",
     "sizes": "(max-width: 760px) 56px, (max-width: 1040px) 45vw, 300px"
   },
+  "painted-kingdoms-7-cover": {
+    "src": "/assets/img/hectiq/painted-kingdoms-7-thumb",
+    "full": "/assets/img/hectiq/painted-kingdoms-7-full.jpg",
+    "alt": "Painted Kingdoms: a giant paint flower blooms on an island surrounded by water",
+    "credit": "Image: Hectiq",
+    "sizes": "(max-width: 760px) 100vw, 340px"
+  },
   "painted-kingdoms-3": {
     "src": "/assets/img/hectiq/painted-kingdoms-3",
     "alt": "Painted Kingdoms: a ring of water protects a paper fort from the fire",

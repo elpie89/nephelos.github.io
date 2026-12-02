@@ -90,7 +90,10 @@ export function loadCollection(name, file = join(SRC, name, COLLECTIONS[name].in
     if (!kind.date.test(a.date) || Number.isNaN(Date.parse(a.date))) throw new Error(`${where}: bad date`);
     if (!["en", "it"].includes(a.lang)) throw new Error(`${where}: lang must be en or it`);
     if (typeof a.oldPath !== "string" || !kind.oldPath.test(a.oldPath)) throw new Error(`${where}: bad oldPath`);
-    if (kind.parent && !Object.hasOwn(PAGE_BY_ID, a.parent)) throw new Error(`${where}: parent must be a page id`);
+    // listed on /work under Earlier projects (a case page) or Earlier Unity work ("work")
+    if (kind.parent && a.parent !== "work" && !CASES.some((c) => c.id === a.parent)) {
+      throw new Error(`${where}: parent must be a case page id or work`);
+    }
     if (slugs.has(a.slug) || olds.has(a.oldPath)) throw new Error(`${where}: duplicate`);
     slugs.add(a.slug);
     olds.add(a.oldPath);
@@ -1034,7 +1037,9 @@ function writeSite(out, cfg) {
         : [[NAV_SECTIONS.work, pageUrl("work")],
           earlier ? ["Earlier projects", `${pageUrl("work")}#earlier`] : ["Earlier Unity work", `${pageUrl("work")}#unity`]];
       const breadcrumb = breadcrumbHtml([...trail, [a.title, null]], a.lang);
-      const allWork = `<nav class="pn pn-1" aria-label="Earlier projects">\n<a class="pn-a" href="${pageUrl("work")}">All work</a>\n</nav>`;
+      // named after the section of /work that lists the page
+      const allWork = `<nav class="pn pn-1" aria-label="${earlier ? "Earlier projects" : "Earlier Unity work"}">\n`
+        + `<a class="pn-a" href="${pageUrl("work")}">All work</a>\n</nav>`;
       writePage(page, `${name}/${a.slug}.html`, articleTpl, {
         ogType: "article",
         vars: {

@@ -158,12 +158,6 @@ h2.eb{font-size:11.5px;line-height:1.55;letter-spacing:.08em;color:var(--mu)}
 .cc>em{display:flex;gap:6px;align-items:center;margin:auto 22px 22px;font-style:normal;font-size:13.5px}
 .cc:hover>h3,.cc:hover>em{color:var(--ac)}
 .ccs.big{grid-template-columns:1fr}
-.cc>.fth.fth-n{display:flex;align-items:center;justify-content:center;padding:0 24px;background:#000}
-.fth-n b{font-size:clamp(28px,3.2vw,44px);line-height:1.05;font-weight:600;letter-spacing:-.03em;color:#D0D3D7;text-align:center}
-.sec.sec-m{padding:64px 0}
-div.cc:hover{border-color:var(--ln)}
-div.cc:hover>h3{color:inherit}
-.uw{display:flex;flex-wrap:wrap;gap:6px 28px}
 .ccs.big .cc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr}
 .ccs.big .cc>.fth{grid-row:1/span 4;aspect-ratio:auto;min-height:280px;border-bottom:0;border-right:1px solid var(--ln)}
 .ccs.big .cc>:not(.fth){grid-column:2}
@@ -171,6 +165,12 @@ div.cc:hover>h3{color:inherit}
 .ccs.big .cc>h3{font-size:26px;margin:0 32px 12px}
 .ccs.big .cc-r{margin:0 32px 18px;font-size:15.5px}
 .ccs.big .cc>em{align-self:end;margin:0 32px 32px}
+.cc>.fth.fth-n{display:flex;align-items:center;justify-content:center;padding:0 24px;background:#000}
+.fth-n b{font-size:clamp(28px,3.2vw,44px);line-height:1.05;font-weight:600;letter-spacing:-.03em;color:#D0D3D7;text-align:center}
+.sec.sec-m{padding:64px 0}
+div.cc:hover{border-color:var(--ln)}
+div.cc:hover>h3{color:inherit}
+.uw{display:flex;flex-wrap:wrap;gap:6px 28px}
 .jump ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
 .jump a{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ln2);border-radius:999px;padding:7px 14px;font-size:13.5px;color:var(--mu);text-decoration:none;transition:color .15s,border-color .15s}
 .jump a:hover{color:var(--fg);border-color:var(--mu)}
@@ -343,7 +343,6 @@ div.cc:hover>h3{color:inherit}
 .abp h1{margin:0 0 28px}
 .abp>.fg{order:-1}
 .abp .fg img{width:100%;aspect-ratio:4/5;object-fit:cover}
-/* the newest older articles as cards: a 16:10 thumbnail, the date, the title */
 /* phone-only parts: the header menu, the folded blocks' toggles */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .mn{display:none}
@@ -446,6 +445,7 @@ div.cc:hover>h3{color:inherit}
  .fc em{grid-area:a;margin:0;padding:0;font-size:0}
  .fc>span.fth,.fcs>li:nth-child(n) .fc>span.fth{grid-area:i;width:56px;margin:0}
  .sec{padding:48px 0}
+ .sec.sec-m{padding:40px 0}
  .hero+.sec{padding-top:32px;border-top:0}
  /* one rule, not two: the last row of the four sides and the Nephelos hero already draw it */
  .st2+.sec{border-top:0}
@@ -491,7 +491,6 @@ div.cc:hover>h3{color:inherit}
  .ccs.big .cc>em,.cc>em{margin:auto 18px 18px;min-height:24px;font-size:15px}
  .jump ul{margin-top:24px}
  .jump a{min-height:44px;font-size:14px}
- /* Earlier projects: year and project only */
  .wwm{flex-direction:column;align-items:flex-start}
  .smap{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px;padding:32px 0 36px}
  .smap li+li{margin-top:0}
