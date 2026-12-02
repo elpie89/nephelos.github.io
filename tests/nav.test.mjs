@@ -32,8 +32,13 @@ const CASE_TITLES = {
   "/work/hololens": "HoloLens for industry",
 };
 const CASE_CRUMBS = { "/work/luxottica": "Luxottica", "/work/flight-simulator": "Flight Simulator", "/work/hololens": "HoloLens for industry" };
-// The original project pages listed under Earlier projects on /work: those of the case pages (the others belong to /about)
+// The original project pages listed under Earlier projects on /work: those of the case pages
 const EARLIER = PROJECTS.filter((p) => CASES.includes(p.parent));
+// The earlier Unity pages, a minor section at the end of /work
+const UNITY = PROJECTS.filter((p) => p.parent === "/work");
+// The names of the earlier projects on their cards
+const EARLIER_NAMES = ["Microsoft Flight Simulator", "Le Mont Saint Michel", "HoloTour", "Nomadeec", "Naval Group", "Vinci",
+  "UPSA", "Holocrane Simulator", "BGC Engineering"];
 const MENU = [["Work", "/work"], ["Writing", "/writing"], ["Nephelos", "/nephelos"], ["About", "/about"],
   ["Work with me", "/work-with-me"]];
 
@@ -41,7 +46,7 @@ const MENU = [["Work", "/work"], ["Writing", "/writing"], ["Nephelos", "/nephelo
 function currentItem(url) {
   if (url === "/") return null;
   if (url === "/work" || CASES.includes(url)) return "/work";
-  if (url.startsWith("/work/archive/")) return PROJECTS.find((p) => p.url === url).parent === "/about" ? "/about" : "/work";
+  if (url.startsWith("/work/archive/")) return "/work";
   if (url === "/writing" || url.startsWith("/writing/")) return "/writing";
   if (url === "/founder" || url === "/investor") return "/about";
   return url;
@@ -84,18 +89,74 @@ for (const url of ALL) {
 
 // ---------------------------------------------------------------- /work
 
-test("/work: Selected cases, Also and Earlier projects, with a jump link to each", () => {
+test("/work: Selected cases, Also, Earlier projects and Earlier Unity work, with a jump link to each", () => {
   const { tree } = page(out, "/work");
   const m = main(tree);
   const ids = findAll(m, (n) => n.tag === "section" && n.attrs.id).map((n) => n.attrs.id);
-  for (const id of ["cases", "also", "earlier"]) assert.ok(ids.includes(id), `section #${id}`);
+  assert.deepEqual(ids, ["cases", "also", "earlier", "unity"]);
   const jump = navLabelled(m, "On this page");
   assert.equal(jump.length, 1);
-  assert.deepEqual(links(jump[0]).map((l) => l.href), ["#cases", "#also", "#earlier"]);
+  assert.deepEqual(links(jump[0]).map((l) => l.href), ["#cases", "#also", "#earlier", "#unity"]);
   const headings = findAll(m, (n) => n.tag === "h2").map(text);
   assert.ok(headings.includes("Selected cases"));
   assert.ok(headings.includes("Also"));
   assert.ok(headings.some((h) => /^Earlier projects · 2016-2019$/.test(h)), headings.join(" | "));
+  assert.ok(headings.includes("Earlier Unity work"));
+});
+
+/** The cards of a section of /work: the .cc elements, links or not. */
+const sectionCards = (id) => byClass(findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === id)[0], "cc");
+/** The parts of a card shared with the case cards: image box, label row, title. */
+function assertCaseLike(card, where) {
+  const kids = card.children.filter((c) => c.tag);
+  assert.ok(classes(kids[0]).includes("fth"), `${where}: opens with the image box`);
+  assert.equal(byClass(card, "cs-m").length, 1, `${where}: a label row`);
+  assert.equal(tag(card, "h3").length, 1, `${where}: a title`);
+}
+
+test("/work: Also is three cards built like the case cards; Hectiq links to /founder, MSC and Design Connected have no page", () => {
+  const cards = sectionCards("also");
+  assert.equal(cards.length, 3);
+  assert.deepEqual(cards.map((c) => text(tag(c, "h3")[0])), ["Hectiq", "MSC cruise ships", "Design Connected"]);
+  cards.forEach((c, i) => assertCaseLike(c, `Also ${i + 1}`));
+  assert.deepEqual(cards.map((c) => (c.tag === "a" ? c.attrs.href : null)), ["/founder", null, null]);
+  assert.equal(tag(cards[0], "img").length, 1, "Hectiq has a picture");
+  const sec = findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === "also")[0];
+  assert.deepEqual(links(sec).map((l) => l.href), ["/founder"]);
+  assert.equal(byClass(sec, "al").length + byClass(sec, "als").length, 0, "no more small boxes");
+});
+
+test("/work: Earlier projects is nine cards like the case cards, one per original project page, no table", () => {
+  const cards = sectionCards("earlier");
+  assert.equal(EARLIER.length, 9);
+  assert.deepEqual(cards.map((c) => c.attrs.href), EARLIER.map((p) => p.url));
+  cards.forEach((c, i) => {
+    assertCaseLike(c, EARLIER[i].url);
+    assert.equal(tag(c, "img").length, 1, `${EARLIER[i].url}: a picture`);
+    assert.equal(text(tag(c, "h3")[0]), EARLIER_NAMES[i]);
+    assert.ok(text(byClass(c, "cs-m")[0]).startsWith(EARLIER[i].date.slice(0, 4)), `${EARLIER[i].url}: the year first`);
+  });
+  const sec = findAll(page(out, "/work").tree, (n) => n.tag === "section" && n.attrs.id === "earlier")[0];
+  assert.equal(tag(sec, "table").length, 0);
+  const md = readFileSync(mdFile(out, "/work"), "utf-8");
+  for (const p of EARLIER) assert.ok(md.includes(`](${SITE}${p.url})`), `markdown links ${p.url}`);
+  assert.ok(!/\bClient\b/.test(md), "no Client column in the markdown copy");
+});
+
+test("/work: Earlier Unity work is a minor section, a plain list of the five Unity pages, newest first", () => {
+  const { tree } = page(out, "/work");
+  const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "unity")[0];
+  assert.equal(UNITY.length, 5);
+  assert.deepEqual(links(sec).map((l) => [l.text, l.href]), UNITY.map((p) => [p.title, p.url]));
+  assert.equal(byClass(sec, "cc").length + tag(sec, "img").length, 0, "no cards, no pictures");
+  const md = readFileSync(mdFile(out, "/work"), "utf-8");
+  for (const p of UNITY) assert.ok(md.includes(`](${SITE}${p.url})`), `markdown links ${p.url}`);
+});
+
+test("/about: the earlier Unity work moved to /work", () => {
+  const { tree } = page(out, "/about");
+  assert.ok(!text(main(tree)).includes("Earlier Unity work"));
+  for (const p of UNITY) assert.ok(!links(main(tree)).some((l) => l.href === p.url), p.url);
 });
 
 test("/work: the three cases as cards with an image, a result line and Read the case", () => {
@@ -108,35 +169,6 @@ test("/work: the three cases as cards with an image, a result line and Read the 
     assert.ok(text(c).includes(CASE_TITLES[CASES[i]]), CASE_TITLES[CASES[i]]);
     assert.ok(text(c).endsWith("Read the case"), text(c));
   });
-});
-
-test("/work: Also links Hectiq to /founder; MSC and Design Connected have no page", () => {
-  const { tree } = page(out, "/work");
-  const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "also")[0];
-  const t = text(sec);
-  for (const name of ["Hectiq", "MSC cruise ships", "Design Connected"]) assert.ok(t.includes(name), name);
-  assert.deepEqual(links(sec).map((l) => l.href), ["/founder"]);
-});
-
-test("/work: Earlier projects is a table of the original project pages: year, project, type", () => {
-  const { tree } = page(out, "/work");
-  const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "earlier")[0];
-  const table = tag(sec, "table");
-  assert.equal(table.length, 1);
-  assert.deepEqual(tag(table[0], "th").map(text), ["Year", "Project", "Type"]);
-  const rows = tag(tag(table[0], "tbody")[0], "tr");
-  assert.equal(rows.length, 9);
-  assert.equal(EARLIER.length, 9);
-  rows.forEach((tr, i) => {
-    const cells = tag(tr, "td");
-    assert.equal(cells.length, 3);
-    assert.equal(text(cells[0]), EARLIER[i].date.slice(0, 4));
-    assert.deepEqual(links(tr).map((l) => l.href), [EARLIER[i].url]);
-    assert.ok(text(cells[2]), "type");
-  });
-  const md = readFileSync(mdFile(out, "/work"), "utf-8");
-  for (const p of EARLIER) assert.ok(md.includes(`](${SITE}${p.url})`), `markdown links ${p.url}`);
-  assert.ok(!/\bClient\b/.test(md), "no Client column in the markdown copy");
 });
 
 // ---------------------------------------------------------------- /writing
@@ -187,7 +219,7 @@ for (const url of CASES) {
 for (const p of PROJECTS) {
   const want = CASES.includes(p.parent)
     ? [["Work", "/work"], ["Earlier projects", "/work#earlier"], [p.title, null]]
-    : [["About", "/about"], [p.title, null]];
+    : [["Work", "/work"], ["Earlier Unity work", "/work#unity"], [p.title, null]];
   test(`${p.url}: breadcrumb ${want.map((c) => c[0]).join(" / ")}`, () => {
     assert.deepEqual(crumbs(p.url), want);
   });
@@ -227,7 +259,7 @@ CASES.forEach((url, i) => {
   });
 });
 
-for (const p of EARLIER) {
+for (const p of PROJECTS) {
   test(`${p.url}: All work at the end`, () => {
     const m = main(page(out, p.url).tree);
     const nav = navLabelled(m, "Earlier projects");
@@ -310,13 +342,23 @@ test("home: Selected work, three cards with image, title, result and Read the ca
   assert.ok(links(sec).some((l) => l.text === "All work" && l.href === "/work"));
 });
 
-test("home: Writing shows the three newest articles and All writing", () => {
+test("home: Writing is the intro and All writing; no devlog box, no article cards", () => {
   const { tree } = page(out, "/");
   const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "writing")[0];
   const hrefs = links(sec).map((l) => l.href);
-  assert.deepEqual(hrefs.filter((h) => h.startsWith("/writing/")), ARTICLES.slice(0, 3).map((a) => a.url));
+  assert.deepEqual(hrefs.filter((h) => h.startsWith("/writing/")), []);
   assert.ok(links(sec).some((l) => l.text === "All writing" && l.href === "/writing"));
-  assert.ok(hrefs.includes(DEVLOG));
+  assert.equal(byClass(sec, "wf").length + byClass(sec, "ocs").length + tag(sec, "img").length, 0);
+  assert.equal(hrefs.filter((h) => h === DEVLOG).length, 1, "only the devlog link of the intro");
+  const md = readFileSync(mdFile(out, "/"), "utf-8");
+  for (const a of ARTICLES) assert.ok(!md.includes(`](${SITE}${a.url})`), `no article in the markdown copy: ${a.url}`);
+});
+
+test("home: Naval Group and Vinci are no longer in the clients", () => {
+  const { tree } = page(out, "/");
+  const strip = byClass(main(tree), "nm")[0];
+  const names = tag(strip, "li").map(text);
+  assert.deepEqual(names, ["Luxottica", "Microsoft Flight Simulator (at Asobo Studio)", "MSC", "Design Connected"]);
 });
 
 test("home: Work with me, a line and the buttons, then the contacts", () => {

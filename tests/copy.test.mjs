@@ -14,7 +14,7 @@ const COPY = JSON.parse(readFileSync(join(FIXTURES, "copy.json"), "utf-8"));
 // Short UI labels allowed in a paragraph next to the expected copy (buttons, link labels, small labels).
 const UI_LABELS = ["See what I build", "Work with me", "Read the case", "Hectiq and Spiga", "Investor", "About", "Nephelos",
   "Who's behind it", "Book a call", "All work", "Substack", "Hectiq Devlog", "How we did it", "Why games", "Proof",
-  "Writing", "All writing", "Founder"];
+  "Writing", "All writing", "Founder", "Original page"];
 // Label elements: the only ones that may carry data-nomd (kept out of the markdown copy).
 const NOMD_CLASSES = ["eb", "cs-m", "fig"];
 // Label paragraphs (eyebrows, case metadata): not copy, so not checked against it.

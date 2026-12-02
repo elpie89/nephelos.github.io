@@ -153,16 +153,12 @@ test("css: lists in article and archive bodies get the green dash of the case pa
 
 // ---------------------------------------------------------------- home
 
-test("home: three case cards and three articles, nothing folded", () => {
+test("home: three case cards, no article cards, nothing folded", () => {
   const { tree } = page(out, "/");
   assert.equal(byClass(tree, "cc").length, 3);
   const sec = findAll(tree, (n) => n.tag === "section" && n.attrs.id === "writing")[0];
-  const cards = byClass(sec, "ocs");
-  assert.equal(cards.length, 1);
-  assert.equal(tag(cards[0], "li").length, 3);
+  assert.equal(byClass(sec, "ocs").length, 0);
   assert.equal(tag(findAll(tree, (n) => n.tag === "main")[0], "details").length, 0);
-  const md = readFileSync(mdFile(out, "/"), "utf-8");
-  for (const a of ARTICLES.slice(0, 3)) assert.ok(md.includes(`](${CONFIG.siteUrl}${a.url})`), a.url);
 });
 
 // ---------------------------------------------------------------- case pages
